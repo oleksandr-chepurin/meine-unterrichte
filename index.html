@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Meine Unterrichte">
   <meta name="application-name" content="Meine Unterrichte">
-  <meta name="app-version" content="v.1.3.f Beta">
+  <meta name="app-version" content="v.1.3.h Beta">
   <title>Meine Unterrichte</title>
   <style>
     :root{
@@ -234,10 +234,10 @@
     .zoom-badge{font-weight:800;min-width:46px;text-align:center}
 
     /* v.1.1.c: Sitzordnung stabilisieren */
-    .desk.seating-mode{overflow:hidden}
-    .desk.seating-mode .hint{font-size:11px;line-height:1.15}
-    .desk.seating-mode .seat-list{max-width:100%;overflow:hidden}
-    .desk.seating-mode .seat-chip{max-width:100%;display:block;text-align:left}
+    
+    
+    
+    
     .floating-list{touch-action:none}
     .floating-list .float-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;cursor:grab;user-select:none}
     .floating-list.dragging{opacity:.92}
@@ -455,7 +455,7 @@
     .seat-panel.activity-high{background:#dbeafe;border-color:#60a5fa}
     .seat-panel .answer-counter{margin-top:1px!important}
     .seat-panel .answer-actions button{height:23px!important;font-size:11px!important;padding:0 3px!important}
-    .desk.seating-mode .seat-chip{font-size:11px!important;padding:2px 4px!important}
+    
 
 
     /* v.1.1.g: Etappen/Werkzeuge wieder links-rechts, Sterne vollständig im Tisch */
@@ -1409,31 +1409,31 @@
     .room-scroll.seating-drag-lock{overflow:hidden!important;touch-action:none!important;-webkit-overflow-scrolling:auto!important}
 
     /* v.1.1.bd: Sitzordnung lesbarer – nur ein kompakter Tischregel-Schalter */
-    .desk.seating-mode{padding:7px 8px 6px!important;gap:3px!important;justify-content:flex-start!important;background:#fffdf2!important;}
-    .desk.seating-mode .hint{display:none!important;}
-    .desk.seating-mode .desk-name{padding-right:44px!important;font-size:16px!important;line-height:1.05!important;min-height:18px!important;max-height:20px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
-    .desk.seating-mode .seat-list{gap:3px!important;margin-top:1px!important;}
-    .desk.seating-mode .seat-chip{font-size:12px!important;line-height:1.05!important;padding:3px 6px!important;border-radius:9px!important;background:rgba(255,255,255,.95)!important;}
-    .desk.seating-mode .seat-chip.free-seat{color:#0f172a!important;font-weight:900!important;}
-    .desk.seating-mode .seat-rule-row{position:absolute!important;top:5px!important;right:6px!important;width:auto!important;margin:0!important;z-index:4!important;}
-    .desk.seating-mode .seat-rule-btn{display:none!important;}
-    .desk.seating-mode .seat-rule-btn.active{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:34px!important;height:24px!important;border-radius:999px!important;font-size:12px!important;padding:0 8px!important;box-shadow:0 2px 8px rgba(15,23,42,.14)!important;}
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
 
     /* v.1.1.be: Sitzordnung-Tische kompakter – Namen nebeneinander, schwarze Überschrift aus */
-    .desk.seating-mode .desk-name,.desk.seating-mode .desk-sub{display:none!important;}
-    .desk.seating-mode{padding:10px 8px 7px!important;}
-    .desk.seating-mode .seat-list{display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-top:8px!important;padding-right:38px!important;overflow:visible!important;}
-    .desk.seating-mode .seat-chip{display:block!important;flex:1 1 0!important;min-width:0!important;max-width:none!important;text-align:center!important;font-size:12px!important;line-height:1.05!important;padding:4px 5px!important;border-radius:9px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
-    .desk.seating-mode .seat-chip.free-seat{font-size:11px!important;color:#0f172a!important;font-weight:900!important;}
-    .desk.seating-mode .seat-rule-row{top:4px!important;right:5px!important;}
-    .desk.seating-mode .seat-rule-btn.active{min-width:31px!important;height:22px!important;font-size:11px!important;padding:0 7px!important;}
+    
+    
+    
+    
+    
+    
+    
 
     /* v.1.1.bf: Sitzordnung-Namen vollständig anzeigen */
-    .desk.seating-mode{min-height:62px!important;}
-    .desk.seating-mode .seat-list{flex-wrap:wrap!important;align-content:flex-start!important;justify-content:flex-start!important;gap:4px 5px!important;margin-top:8px!important;padding-right:34px!important;overflow:visible!important;}
-    .desk.seating-mode .seat-chip{flex:0 1 auto!important;min-width:auto!important;max-width:calc(100% - 2px)!important;width:auto!important;text-align:left!important;font-size:11px!important;line-height:1.05!important;padding:3px 6px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
-    .desk.seating-mode .seat-chip.free-seat{font-size:10.5px!important;padding-left:6px!important;padding-right:6px!important;}
+    
+    
+    
+    
 
   
     /* v1.3.a: kompakte Kopfzeile, einheitliche Auswertungen und datensparsame Gesprächsansicht */
@@ -1453,11 +1453,29 @@
 </style>
 
 <style>
-.mu5-week-scroll{overflow:auto;max-width:100%;padding-bottom:4px}.mu5-week-grid{display:grid;grid-template-columns:88px repeat(7,minmax(90px,1fr));gap:4px;min-width:740px}.mu5-week-head{text-align:center;font-weight:800;font-size:12px;padding:8px 2px}.mu5-week-head.today{background:#dbeafe;border-radius:8px}.mu5-week-time{display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:12px}.mu5-week-time small{font-size:10px}.mu5-week-cell{border:1px solid #d5deeb;border-radius:8px;min-height:62px;padding:3px;display:flex;flex-direction:column;gap:3px;justify-content:center;min-width:0}.mu5-week-event{border:1px solid transparent;border-radius:6px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.2;color:#132039;overflow-wrap:anywhere;width:100%;cursor:pointer}.mu5-week-event small{font-size:9px}.mu5-week-event.canceled{text-decoration:line-through;opacity:.6;cursor:default}.mu5-week-event.current{border:2px solid #2563eb}.mu5-week-add{border:0;background:transparent;color:#64748b;font-size:19px;min-height:30px;cursor:pointer}.mu5-font-controls{gap:5px!important;flex-wrap:nowrap!important;font-size:12px}.mu5-font-controls input{width:85px;min-width:0}.desk.seating-mode .seat-list{display:grid!important;grid-template-columns:repeat(var(--mu5-seat-cols,1),minmax(0,1fr))!important;padding-right:0!important;margin-top:23px!important;gap:3px!important;align-content:center!important;flex:1 1 auto!important}.desk.seating-mode .seat-chip{width:100%!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;overflow:hidden!important;text-align:center!important;line-height:1.05!important;font-weight:750!important;padding:2px 3px!important}.desk.seating-mode .seat-chip.free-seat{font-size:10px!important}
+.mu5-week-scroll{overflow:auto;max-width:100%;padding-bottom:4px}.mu5-week-grid{display:grid;grid-template-columns:88px repeat(7,minmax(90px,1fr));gap:4px;min-width:740px}.mu5-week-head{text-align:center;font-weight:800;font-size:12px;padding:8px 2px}.mu5-week-head.today{background:#dbeafe;border-radius:8px}.mu5-week-time{display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:12px}.mu5-week-time small{font-size:10px}.mu5-week-cell{border:1px solid #d5deeb;border-radius:8px;min-height:62px;padding:3px;display:flex;flex-direction:column;gap:3px;justify-content:center;min-width:0}.mu5-week-event{border:1px solid transparent;border-radius:6px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.2;color:#132039;overflow-wrap:anywhere;width:100%;cursor:pointer}.mu5-week-event small{font-size:9px}.mu5-week-event.canceled{text-decoration:line-through;opacity:.6;cursor:default}.mu5-week-event.current{border:2px solid #2563eb}.mu5-week-add{border:0;background:transparent;color:#64748b;font-size:19px;min-height:30px;cursor:pointer}.mu5-font-controls{gap:5px!important;flex-wrap:nowrap!important;font-size:12px}.mu5-font-controls input{width:85px;min-width:0}
 </style>
 <style>
 .modal-backdrop{z-index:1000!important;padding:12px;box-sizing:border-box;overscroll-behavior:contain}.modal-backdrop[hidden]{display:none!important}.modal-backdrop .modal{display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden;min-height:0}.modal-backdrop .modal-head,.modal-backdrop .modal-foot{flex:0 0 auto;background:#fff;position:relative;top:auto;z-index:2;padding:10px 14px}.modal-backdrop .modal-body{overflow:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px}.modal-backdrop [hidden]{display:none!important}.modal-backdrop .modal-body .row{max-width:100%}.mu4-plan-popover{z-index:2000!important}.mu7-manager{width:min(900px,96vw)}.mu7-tabs{position:sticky;top:0;background:#fff;z-index:2;padding:4px 0 8px;display:flex;gap:6px;flex-wrap:wrap}.mu7-list{display:grid;gap:0}.mu7-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line);border-left:4px solid var(--event-color);padding-left:10px}.mu7-entry .hint{margin:3px 0;overflow-wrap:anywhere}.mu7-entry .row{flex-wrap:nowrap!important}.mu7-entry .btn{min-width:36px;justify-content:center}.mu7-menu{display:grid;gap:5px}.mu7-menu .btn{width:100%;text-align:left}.mu6-calendar .modal-body{overflow:auto}.mu6-calendar .mu6-controls{top:0}.mu7-editor input[type=checkbox]{width:20px;height:20px;flex:none}.mu7-editor .row{margin:6px 0}.mu7-editor .mu3-field{max-width:100%}.toast,.undo-toast{z-index:3000!important}@media(max-width:600px){.modal-backdrop{padding:5px}.modal-backdrop .modal{max-height:calc(100dvh - 10px);width:100%}.mu7-entry{padding:7px 4px;gap:4px}.mu7-tabs .btn{font-size:12px}}
-</style></head>
+</style>
+<style>
+.mu8-rotate{position:absolute;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:96;min-height:44px;padding:7px 12px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#102033;font-weight:800;box-shadow:0 3px 14px #0f172a30;cursor:pointer;touch-action:manipulation}.mu8-rotate.active{background:#102033;color:#fff}.mu8-flipped>.desk,.mu8-flipped>.room-obj,.mu8-flipped>.group-table{transform:rotate(180deg)}.mu8-flipped .multi-seat-grid,.mu8-flipped .seat-list{transform:rotate(180deg)}.mu8-flipped .multi-seat-grid>.seat-panel,.mu8-flipped .seat-list>.seat-chip{transform:rotate(180deg)}
+body.mu8-presenting #app,body.mu8-presenting #toast,body.mu8-presenting #undoToast{visibility:hidden!important}.mu8-presentation{position:fixed;inset:0;z-index:120000;background:#fff;color:#102033;display:flex;flex-direction:column;overflow:hidden;padding:clamp(8px,2vw,20px);padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom));}.mu8-present-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0 10px;flex:0 0 auto}.mu8-present-head h2{margin:0;font-size:clamp(16px,2.4vw,25px)}.mu8-present-plan{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}.mu8-present-plan svg{width:100%;height:100%;max-width:100%;max-height:100%;display:block}.mu8-print-preview{min-height:180px;height:min(46vh,420px);border:1px solid var(--line);border-radius:12px;padding:8px;background:#f8fafc}.mu8-print-options label{display:flex;align-items:center;gap:7px;min-height:30px}.mu8-print-options input[type=checkbox]{width:19px;height:19px}.mu8-present-head .btn{min-height:40px}
+</style>
+
+<style>
+/* v.1.3.h: Sitzordnung – feste Platzflächen, gemessene Namensgrößen */
+.desk.seating-mode{padding:3px!important;gap:2px!important;justify-content:flex-start!important;overflow:hidden!important;background:#fffdf2!important;min-height:0!important;min-width:0!important;}
+.desk.seating-mode .hint,.desk.seating-mode .desk-name,.desk.seating-mode .desk-sub{display:none!important;}
+.desk.seating-mode .seat-rule-row{position:static!important;display:flex!important;justify-content:flex-end!important;flex:0 0 16px!important;height:16px!important;width:100%!important;margin:0!important;gap:0!important;}
+.desk.seating-mode .seat-rule-btn.active{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:25px!important;height:16px!important;border-radius:6px!important;padding:0 5px!important;font-size:10px!important;line-height:1!important;box-shadow:none!important;}
+.desk.seating-mode .seat-list{display:grid!important;grid-template-columns:repeat(var(--mu5-seat-cols,1),minmax(0,1fr))!important;grid-template-rows:repeat(var(--mu9-seat-rows,1),minmax(0,1fr))!important;flex:1 1 0!important;min-height:0!important;min-width:0!important;max-width:100%!important;width:100%!important;margin:0!important;padding:0!important;gap:2px!important;align-items:stretch!important;align-content:stretch!important;overflow:hidden!important;}
+.desk.seating-mode .seat-chip{appearance:none;-webkit-appearance:none;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:1px 2px!important;white-space:normal!important;text-overflow:clip!important;overflow:hidden!important;text-align:center!important;line-height:1.08!important;font-weight:750!important;border-radius:6px!important;background:#fff;color:#102033;}
+.desk.seating-mode .seat-chip.active{background:#dbeafe!important;border-color:#2563eb!important;}
+.desk.seating-mode .seat-chip.free-seat{background:#f8fafc;color:#64748b;font-weight:700!important;}
+.desk.seating-mode .mu9-name{-webkit-text-size-adjust:100%;text-size-adjust:100%;display:block;width:100%;min-width:0;max-width:100%;flex:0 0 100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:inherit;text-align:center;}
+</style>
+</head>
 <body>
 <div id="app" class="app"></div>
 <div id="toast" class="toast"></div>
@@ -1465,7 +1483,7 @@
 <script>
 (function(){
   'use strict';
-  var VERSION = 'v.1.3.f Beta';
+  var VERSION = 'v.1.3.h Beta';
   var STORAGE_KEY = 'meine-unterrichte-v1-0-a-beta';
   var appEl = document.getElementById('app');
   var toastEl = document.getElementById('toast');
@@ -2012,6 +2030,7 @@
     clear(appEl); appEl.appendChild(renderTopbar());
     if(ui.view==='classroom') appEl.appendChild(renderClassroom());
     else { var main=h('main',{class:'main'}); if(ui.view==='settings') renderSettings(main); else if(ui.view==='reports') renderReports(main); else if(ui.view==='leistungen') mu3RenderViews(main,false); else if(ui.view==='history') renderHistory(main); else renderDashboard(main); appEl.appendChild(main); }
+    if(classroomActive && ui.mode==='sitzordnung') mu9FitVisibleNames();
     lastRenderedView = ui.view;
     if(ui.view==='classroom') { updateViewportVars(); window.scrollTo(0,0); }
     if(ui.view==='classroom') restoreScrollState(scrollState);
@@ -2059,6 +2078,7 @@
     var shell=h('div',{class:'classroom-shell '+(ui.topPanelCollapsed?'top-collapsed ':'')+(ui.bottomPanelCollapsed?'bottom-collapsed':'')});
     shell.appendChild(renderClassHeader(c,lesson));
     shell.appendChild(renderClassBody(c,lesson));
+    if(currentRoom()) shell.appendChild(h('button',{class:'mu8-rotate no-print '+(mu8Flipped(c,currentRoom())?'active':''),title:'Perspektive um 180° drehen','aria-label':'Perspektive um 180° drehen','aria-pressed':String(mu8Flipped(c,currentRoom())),text:'↻ 180°',onclick:function(){var r=currentRoom();if(!r)return;c.roomPerspectives=c.roomPerspectives||{};c.roomPerspectives[r.id]=!mu8Flipped(c,r);save();renderKeepScroll();}}));
     shell.appendChild(h('button',{class:'panel-toggle top-show top-fixed no-print',title:ui.topPanelCollapsed?'Obere Panels einblenden':'Obere Panels ausblenden',text:ui.topPanelCollapsed?'↓':'↑',onclick:function(){ui.topPanelCollapsed=!ui.topPanelCollapsed; ui.classroomFit=true; renderKeepScroll();}}));
     shell.appendChild(renderFloatingToolDots(c,lesson));
     if(ui.bottomPanelCollapsed) shell.appendChild(h('button',{class:'panel-toggle bottom-show no-print',text:'↑',onclick:function(){ui.bottomPanelCollapsed=false; ui.classroomFit=true; renderKeepScroll();}}));
@@ -2187,6 +2207,8 @@
     function addModeOption(v,t){ mode.appendChild(h('option',{value:v,text:t})); }
     addModeOption('unterricht','Unterricht');
     addModeOption('sitzordnung','Sitzordnung bearbeiten');
+    addModeOption('mu8_present','Sitzordnung präsentieren');
+    addModeOption('mu8_print','Sitzplan drucken / PDF');
     var gwShown=currentGroupWorkAvailable(c,lesson,currentBlock());
     if(groupWorkActive(c)||gwShown){
       addModeOption('gruppen','Gruppenarbeit / Tische');
@@ -2201,7 +2223,7 @@
     if(!groupWorkActive(c)) addModeOption('gruppen_start','Gruppenarbeit starten');
     mode.value=(ui.mode==='gruppen' && (groupWorkActive(c)||gwShown))?'gruppen':(ui.mode==='sitzordnung'?'sitzordnung':'unterricht');
     mode.addEventListener('change',function(){
-      var val=this.value; clearMultiSelection(); ui.activeToolId=null;
+      var val=this.value; if(val==='mu8_present'||val==='mu8_print'){this.value=ui.mode;mu8OpenPlan(c,lesson,val==='mu8_print');return;} clearMultiSelection(); ui.activeToolId=null;
       if(val==='gruppen_start'){
         this.value=(ui.mode==='sitzordnung')?'sitzordnung':'unterricht';
         showGroupWorkMenu(c,lesson,currentBlock());
@@ -2306,7 +2328,8 @@
     stage.style.height=(rh*scale)+'px';
     canvas.style.width=rw+'px';
     canvas.style.height=rh+'px';
-    canvas.style.transform='scale('+scale+')';
+    canvas.style.transform=mu8Transform(scale,currentClass(),room);
+    if(ui.mode==='sitzordnung') mu9FitVisibleNames();
   }
   function scheduleClassroomFitPass(){
     if(!ui || ui.view!=='classroom' || !ui.classroomFit) return;
@@ -2385,7 +2408,7 @@
     var scale=clamp(ui.classroomZoom,minScale,Math.max(2.25,fitScale*1.6));
     ui.classroomZoom=scale;
     var stage=h('div',{class:'fit-stage',style:'width:'+(Number(room.width||980)*scale)+'px;height:'+(Number(room.height||620)*scale)+'px'});
-    var canvas=h('div',{class:'room-canvas',style:'width:'+room.width+'px;height:'+room.height+'px;transform:scale('+scale+')'});
+    var canvas=h('div',{class:'room-canvas '+(mu8Flipped(c,room)?'mu8-flipped':''),style:'width:'+room.width+'px;height:'+room.height+'px;transform:'+mu8Transform(scale,c,room)});
     room.elements.forEach(function(o){ canvas.appendChild(renderRoomObj(o)); });
     if(ui.mode==='gruppen' && (groupWorkTablesActive(c,lesson,currentBlock()) || expertWorkPreparing(c))){
       renderGroupTables(c,lesson,room,canvas);
@@ -2628,7 +2651,7 @@
   function renderGroupTable(c,lesson,room,g,idx,gw,isLive){ var sz=groupTableSize(g); var pos=(gw.layout||{})[g.id]||{x:70,y:70,w:sz.w,h:sz.h}; var el=h('div',{class:'group-table '+(isExtraGroupGW(g)?'extra-group ':'')+(expertWorkPreparing(c)?'expert-source ':'')+(ui.groupMoveStudentId&&isLive?'drop-target':''),style:'left:'+pos.x+'px;top:'+pos.y+'px;width:'+(pos.w||sz.w)+'px;height:'+(pos.h||sz.h)+'px'}); var present=(g.members||[]).filter(function(id){return !isStudentAbsent(lesson,id);}).length; var head=h('div',{class:'group-table-head'},[h('div',{class:'group-title',title:groupLabelGW(g,idx),text:groupLabelGW(g,idx)}),h('span',{class:'badge blue',text:present+' da · '+((g.members||[]).length-present)+' fehlt'})]); el.appendChild(head); var members=h('div',{class:'group-members'}); (g.members||[]).forEach(function(id){ var st=getStudent(c,id); if(st) members.appendChild(renderGroupMember(c,lesson,st,g)); }); el.appendChild(members); el.addEventListener('click',function(e){ if(isLive&&ui.groupMoveStudentId){ e.stopPropagation(); moveStudentToGroup(c,ui.groupMoveStudentId,g.id); } }); if(isLive) enableGroupTableDrag(el,head,c,room,g); return el; }
   function renderNewGroupTarget(c,lesson,room){ var gw=groupWork(c), sz={w:180,h:92}, pos=gw.layout.__new_group_target__||{x:Math.max(20,(room.width||980)-220),y:Math.max(20,(room.height||620)-135)}; var el=h('div',{class:'group-table new-group-target drop-target',style:'left:'+pos.x+'px;top:'+pos.y+'px;width:'+sz.w+'px;height:'+sz.h+'px'},[h('div',{class:'group-table-head'},[h('div',{class:'group-title',text:'+ Neue Gruppe'})]),h('div',{class:'hint',text:'als eigene Gruppe'})]); el.addEventListener('click',function(e){ e.stopPropagation(); if(!ui.groupMoveStudentId) return; var sid=ui.groupMoveStudentId; removeFromGWGroups(gw,sid); var g={id:uid('grp'),name:nextGWName(gw),members:[sid]}; gw.groups.push(g); autoLayoutGroups(c,currentRoom(),false); ui.groupMoveStudentId=null; save(); renderKeepScroll(); }); enableGroupTableDrag(el,el.querySelector('.group-table-head'),c,room,{id:'__new_group_target__',members:[]}); return el; }
   function renderGroupMember(c,lesson,st,g){ var block=currentBlock(); var absent=isStudentAbsent(lesson,st.id); var gw=groupWork(c), done=expertDoneMapGW(gw), inSel=expertSelectionHas(gw,st.id); var cls='group-member '+(absent?'absent ':'')+(ui.groupMoveStudentId===st.id?'selected-move ':'')+(expertWorkPreparing(c)&&inSel?'expert-selected ':'')+(expertWorkPreparing(c)&&done[st.id]?'expert-done ':'')+activityLevelForStudent(lesson,block,st.id); var card=h('button',{class:cls,onclick:function(e){ e.stopPropagation(); if(expertWorkPreparing(c)){ if(!absent) toggleExpertSelection(c,st.id); return; } if(ui.groupMoveMode){ ui.groupMoveStudentId=(ui.groupMoveStudentId===st.id?null:st.id); renderKeepScroll(); return; } if(block&&block.type==='activity'&&ui.activeToolId&&!absent){ var t=getTool(ui.activeToolId); if(t&&t.kind==='answer'){ incrementAnswer(lesson,block.id,st.id,ui.activeToolId,'right'); renderKeepScroll(); } else { openOrToggleStudent(st.id); renderKeepScroll(); } return; } openOrToggleStudent(st.id); renderKeepScroll(); }}); applyEvaluationZones(card,c,lesson,block,st.id); card.appendChild(h('div',{class:'group-member-name',text:st.name})); if(expertWorkPreparing(c)){ if(inSel) card.appendChild(h('span',{class:'expert-badge-mini',text:'✓'})); else if(done[st.id]) card.appendChild(h('span',{class:'expert-badge-mini',text:done[st.id].replace('Expertengruppe ','E')})); } if(block&&block.type==='activity'&&ui.activeToolId&&!absent&&!expertWorkPreparing(c)) renderRating(card,lesson,st,ui.activeToolId,block.id); return card; }
-  function enableGroupTableDrag(el,handle,c,room,g){ var sx,sy,ox,oy,drag=false,moved=false; handle.addEventListener('pointerdown',function(e){ drag=true; moved=false; handle.setPointerCapture(e.pointerId); sx=e.clientX; sy=e.clientY; var pos=groupWork(c).layout[g.id]||{x:parseFloat(el.style.left)||0,y:parseFloat(el.style.top)||0}; ox=pos.x; oy=pos.y; el.classList.add('dragging'); }); handle.addEventListener('pointermove',function(e){ if(!drag) return; var dx=e.clientX-sx, dy=e.clientY-sy; if(Math.abs(dx)+Math.abs(dy)>5) moved=true; if(moved) e.preventDefault(); var nx=clamp(ox+dx,0,Math.max(0,(room.width||980)-(el.offsetWidth||180))); var ny=clamp(oy+dy,0,Math.max(0,(room.height||620)-(el.offsetHeight||90))); el.style.left=nx+'px'; el.style.top=ny+'px'; },{passive:false}); function end(){ if(!drag) return; drag=false; el.classList.remove('dragging'); if(moved){ var gw=groupWork(c); gw.layout[g.id]={x:Math.round(parseFloat(el.style.left)||0),y:Math.round(parseFloat(el.style.top)||0),w:Math.round(el.offsetWidth||groupTableSize(g).w),h:Math.round(el.offsetHeight||groupTableSize(g).h)}; save(); } } handle.addEventListener('pointerup',end); handle.addEventListener('pointercancel',end); }
+  function enableGroupTableDrag(el,handle,c,room,g){ var sx,sy,ox,oy,drag=false,moved=false; handle.addEventListener('pointerdown',function(e){ drag=true; moved=false; handle.setPointerCapture(e.pointerId); sx=e.clientX; sy=e.clientY; var pos=groupWork(c).layout[g.id]||{x:parseFloat(el.style.left)||0,y:parseFloat(el.style.top)||0}; ox=pos.x; oy=pos.y; el.classList.add('dragging'); }); handle.addEventListener('pointermove',function(e){ if(!drag) return; var dx=e.clientX-sx, dy=e.clientY-sy; if(Math.abs(dx)+Math.abs(dy)>5) moved=true; if(moved) e.preventDefault(); var sign=mu8Flipped(c,room)?-1:1, scale=seatingDragScale(el); var nx=clamp(ox+sign*dx/scale,0,Math.max(0,(room.width||980)-(el.offsetWidth||180))); var ny=clamp(oy+sign*dy/scale,0,Math.max(0,(room.height||620)-(el.offsetHeight||90))); el.style.left=nx+'px'; el.style.top=ny+'px'; },{passive:false}); function end(){ if(!drag) return; drag=false; el.classList.remove('dragging'); if(moved){ var gw=groupWork(c); gw.layout[g.id]={x:Math.round(parseFloat(el.style.left)||0),y:Math.round(parseFloat(el.style.top)||0),w:Math.round(el.offsetWidth||groupTableSize(g).w),h:Math.round(el.offsetHeight||groupTableSize(g).h)}; save(); } } handle.addEventListener('pointerup',end); handle.addEventListener('pointercancel',end); }
   function classDeskLayout(c,roomId){ if(!c.roomLayouts) c.roomLayouts={}; if(!c.roomLayouts[roomId]) c.roomLayouts[roomId]={}; return c.roomLayouts[roomId]; }
   function getDeskPosFor(c,lesson,room,d){ var base=Object.assign({},d); var cl=(c&&room)?classDeskLayout(c,room.id)[d.id]:null; if(cl) base=Object.assign(base,cl); var t=lesson&&lesson.tempDesks&&lesson.tempDesks[d.id]; return t?Object.assign(base,t):base; }
   function getDeskPos(lesson,d){ var c=currentClass(), room=currentRoom(); return getDeskPosFor(c,lesson,room,d); }
@@ -2899,7 +2922,36 @@
       if(st){ ui.selectedMoveStudentId=st.id; showToast(st.name+' gewählt. Zielplatz oder Liste antippen.'); renderKeepScroll(); }
     });
   }
-  function mu5FitNames(desk){var list=desk.querySelector('.seat-list');if(!list)return;var chips=Array.from(list.querySelectorAll('.seat-chip')),w=parseFloat(desk.style.width)||120,ht=parseFloat(desk.style.height)||75,cols=chips.length>1?2:1,rows=Math.max(1,Math.ceil(chips.length/cols)),factor=(Number(state.seatingNameScale)||100)/100;list.style.setProperty('--mu5-seat-cols',cols);chips.forEach(function(ch){var n=(ch.textContent||'').length,available=(w-18-(cols-1)*4)/cols-10,maxHeight=(ht-30)/rows-6,base=Math.min(23,Math.max(11,available/Math.max(3,Math.min(n,Math.ceil(n/2)))*1.5),Math.max(10,maxHeight/1.15));var font=Math.max(8,Math.min(base*factor,Math.max(9,available/Math.max(3,Math.ceil(n/2))/.56),Math.max(9,maxHeight/1.05)));ch.style.setProperty('font-size',font.toFixed(1)+'px','important');ch.title=ch.textContent;});}
+  function mu5FitNames(desk){
+    var list=desk.querySelector('.seat-list');if(!list)return;
+    var chips=Array.from(list.querySelectorAll('.seat-chip'));
+    // Keep the seat positions (including the free-seat placeholder), not a new order.
+    var cols=chips.length>1?2:1, rows=Math.max(1,Math.ceil(chips.length/cols));
+    list.style.setProperty('--mu5-seat-cols',cols);
+    list.style.setProperty('--mu9-seat-rows',rows);
+    chips.forEach(function(ch){
+      if(!ch.querySelector('.mu9-name')){var text=ch.textContent;ch.title=text;ch.textContent='';ch.appendChild(h('span',{class:'mu9-name',text:text}));}
+    });
+    if(!desk.isConnected||!list.clientHeight)return;
+    var factor=clamp(Number(state.seatingNameScale)||100,75,150)/100;
+    chips.forEach(function(ch){
+      var span=ch.querySelector('.mu9-name'), style=getComputedStyle(ch);
+      var height=ch.clientHeight-parseFloat(style.paddingTop||0)-parseFloat(style.paddingBottom||0);
+      if(height<=0||!span.clientWidth)return;
+      function fits(size){
+        ch.style.setProperty('font-size',size+'px','important');
+        return span.offsetHeight<=height+0.25 && span.scrollWidth<=span.clientWidth;
+      }
+      // Actual layout measurement; wrapping is enabled even for a long single word.
+      var ceiling=(ch.classList.contains('free-seat')?11:24)*factor,lo=1,hi=ceiling;
+      if(fits(hi))return;
+      for(var i=0;i<10;i++){var mid=(lo+hi)/2;if(fits(mid))lo=mid;else hi=mid;}
+      var size=Math.floor(lo*4)/4;
+      fits(Math.max(1,size));
+    });
+  }
+  function mu9FitVisibleNames(){document.querySelectorAll('.desk.seating-mode').forEach(mu5FitNames);}
+
   function moveSelectedStudentToDesk(c,room,d0,targetId){
     var sid=ui.selectedMoveStudentId; if(!sid) return;
     var cap=deskCapacity(d0);
@@ -2952,8 +3004,9 @@
     function updateDeskPos(){
       if(!drag) return;
       if(scroll){ scroll.scrollLeft=startSL; scroll.scrollTop=startST; }
-      var nx=clamp(ox+(lastX-sx)/scale,0,maxX());
-      var ny=clamp(oy+(lastY-sy)/scale,0,maxY());
+      var sign=mu8Flipped(c,room)?-1:1;
+      var nx=clamp(ox+sign*(lastX-sx)/scale,0,maxX());
+      var ny=clamp(oy+sign*(lastY-sy)/scale,0,maxY());
       el.style.left=nx+'px'; el.style.top=ny+'px';
     }
     function autoPanLoop(){ raf=0; }
@@ -3413,7 +3466,7 @@
   function renderTestPanel(block,st){var lesson=currentLesson(),box=h('div',{},[h('h3',{text:'Note · '+((block.test&&block.test.title)||'Test')})]);if(isStudentAbsent(lesson,st.id)){box.appendChild(h('div',{class:'notice',text:'Schüler:in ist abwesend.'}));return box;}renderTestGradeTools(box,lesson,st,block,false);box.appendChild(h('button',{class:'btn small',text:'Note entfernen',onclick:function(){muSetTestGrade(block,lesson,st.id,null);}}));return box;}
 
   function resetTempDesks(lesson){ lesson.tempDesks={}; save(); }
-  function enableDeskDrag(el,lesson,d){ var sx,sy,ox,oy,drag=false; el.addEventListener('pointerdown',function(e){ if(ui.mode!=='gruppen') return; drag=true; el.setPointerCapture(e.pointerId); sx=e.clientX; sy=e.clientY; var p=getDeskPos(lesson,d); ox=p.x; oy=p.y; el.classList.add('dragging'); }); el.addEventListener('pointermove',function(e){ if(!drag) return; var nx=ox+(e.clientX-sx), ny=oy+(e.clientY-sy); el.style.left=nx+'px'; el.style.top=ny+'px'; }); el.addEventListener('pointerup',function(e){ if(!drag) return; drag=false; el.classList.remove('dragging'); var nx=parseFloat(el.style.left), ny=parseFloat(el.style.top); lesson.tempDesks[d.id]={x:Math.round(nx),y:Math.round(ny),w:d.w,h:d.h}; save(); }); }
+  function enableDeskDrag(el,lesson,d){ var sx,sy,ox,oy,drag=false; el.addEventListener('pointerdown',function(e){ if(ui.mode!=='gruppen') return; drag=true; el.setPointerCapture(e.pointerId); sx=e.clientX; sy=e.clientY; var p=getDeskPos(lesson,d); ox=p.x; oy=p.y; el.classList.add('dragging'); }); el.addEventListener('pointermove',function(e){ if(!drag) return; var sign=mu8Flipped(currentClass(),currentRoom())?-1:1, scale=seatingDragScale(el); var nx=ox+sign*(e.clientX-sx)/scale, ny=oy+sign*(e.clientY-sy)/scale; el.style.left=nx+'px'; el.style.top=ny+'px'; }); el.addEventListener('pointerup',function(e){ if(!drag) return; drag=false; el.classList.remove('dragging'); var nx=parseFloat(el.style.left), ny=parseFloat(el.style.top); lesson.tempDesks[d.id]={x:Math.round(nx),y:Math.round(ny),w:d.w,h:d.h}; save(); }); }
 
   function showGroupModal(c,lesson,block){
     if(!lesson.groups) lesson.groups={};
@@ -4473,7 +4526,7 @@
       }
     }
   }
-  window.addEventListener('resize', function(){ classroomViewportChanged(); stabilizeViewportAfterWake(); }, {passive:true});
+  window.addEventListener('resize', function(){ classroomViewportChanged(); stabilizeViewportAfterWake(); if(ui.mode==='sitzordnung')requestAnimationFrame(mu9FitVisibleNames); }, {passive:true});
   window.addEventListener('orientationchange', function(){ setTimeout(classroomViewportChanged,80); setTimeout(classroomViewportChanged,320); stabilizeViewportAfterWake(); }, {passive:true});
   window.addEventListener('focus', stabilizeViewportAfterWake, {passive:true});
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) stabilizeViewportAfterWake(); }, {passive:true});
@@ -4641,7 +4694,7 @@
   switchToLesson=function(c,date,slotId){var slot=(c.schedule||[]).find(function(s){return s.id===slotId;})||null;mu3Open(c,date,slot,false,false,false);};
   openClass=function(id){var c=byId(state.classes,id);if(!c)return;var global=mu3AutoTarget(),local=mu3AutoTarget(c);mu3Open(c,todayISO(),local&&local.slot,!!(global&&local&&global.c.id===id&&global.slot.id===local.slot.id),false,false);};
   getOrCreateTodayLesson=function(c){var r=mu3AutoTarget(c);return getOrCreateLesson(c,todayISO(),r&&r.slot||null);};
-  function mu3SafeSwitch(){var el=document.activeElement;if(muLoggedOut||ui.view!=='classroom'||document.hidden)return false;if(!mu3Settings().protectEditing)return true;return !document.querySelector('.modal-backdrop,.mu3-conversation')&&!ui.selectedStudentId&&!ui.multiSelectMode&&!ui.groupMoveMode&&ui.mode!=='sitzordnung'&&!pendingUndo&&(!el||!el.matches('input:not([type=button]),textarea,select,[contenteditable=true]'))&&(!currentClass()||!groupWorkPreparing(currentClass())&&!expertWorkPreparing(currentClass()))&&Date.now()-(ui.mu3LastInteraction||0)>1600;}
+  function mu3SafeSwitch(){var el=document.activeElement;if(muLoggedOut||ui.view!=='classroom'||document.hidden||document.querySelector('.mu8-presentation'))return false;if(!mu3Settings().protectEditing)return true;return !document.querySelector('.modal-backdrop,.mu3-conversation')&&!ui.selectedStudentId&&!ui.multiSelectMode&&!ui.groupMoveMode&&ui.mode!=='sitzordnung'&&!pendingUndo&&(!el||!el.matches('input:not([type=button]),textarea,select,[contenteditable=true]'))&&(!currentClass()||!groupWorkPreparing(currentClass())&&!expertWorkPreparing(currentClass()))&&Date.now()-(ui.mu3LastInteraction||0)>1600;}
   function mu3AutoCheck(force){if(muLoggedOut)return;if(!mu3Settings().enabled){ui.mu3Auto=false;if(force){showToast('Automatische Unterrichtsauswahl ist in den Einstellungen deaktiviert.');renderKeepScroll();}return;}if(!ui.mu3Auto||(!force&&!mu3SafeSwitch()))return;var r=mu3AutoTarget();if(!r){var scheduled=mu3Slots(todayISO()).filter(mu3Eligible);if(!scheduled.length){if(ui.view==='classroom'||force)setView('dashboard');}else if(force){showToast('Kein eindeutiger Unterricht im Plan. Bitte manuell auswählen.');renderKeepScroll();}return;}var l=currentLesson();if(l&&l.classId===r.c.id&&l.date===r.date&&l.scheduleId===r.slot.id){if(force)renderKeepScroll();return;}mu3Open(r.c,r.date,r.slot,true,true,false);}
   function mu3ToggleAuto(){if(!mu3Settings().enabled){showToast('Automatische Unterrichtsauswahl ist in den Einstellungen deaktiviert.');return;}ui.mu3Auto=!ui.mu3Auto;if(ui.mu3Auto)mu3AutoCheck(true);else renderKeepScroll();}
   function mu7ModalStack(){var backs=Array.from(document.querySelectorAll('body > .modal-backdrop'));backs.forEach(function(b,i){var hide=i!==backs.length-1;b.hidden=hide;b.setAttribute('aria-hidden',String(hide));if('inert' in b)b.inert=hide;});}
@@ -4761,6 +4814,53 @@
 
   function mu3Legend(){var body=h('div',{},[h('p',{text:'Jede Karte zeigt von links nach rechts: Schuljahr | Seit letztem bestätigten Leistungsstand (je Person und Bereich) | Unterrichtsstunde.'}),h('p',{text:'Ohne früheren Stand: seit Schuljahresbeginn. Antwort: aktive Beiträge je anwesender Stunde mit Bewertungsmöglichkeit, relativ zum Klassenniveau; andere Werkzeuge: Qualität bzw. beobachtete A–E-Stufen. Ohne aktives Werkzeug: Datengrundlage des Bereichs.'})]);['none','low','avg','good','high'].forEach(function(k){body.appendChild(h('div',{class:'row',style:'margin:7px 0'},[h('span',{style:'display:inline-block;width:28px;height:20px;border:1px solid #cbd5e1;border-radius:4px;background:'+evalZoneColor(k)}),h('span',{text:mu3ZoneLabel(k)})]));});showModalCancelOnly('Farben der Leistungszeiträume',body);}
   function mu3ZoneLabel(k){return ({none:'keine Daten',low:'niedrig',avg:'mittel',good:'gut',high:'sehr gut'})[k]||k;}
+
+
+  // v.1.3.g: Perspektive ist reine Anzeige; Koordinaten bleiben im Originalsystem.
+  function mu8Flipped(c,r){return !!(c&&r&&c.roomPerspectives&&c.roomPerspectives[r.id]);}
+  function mu8Transform(scale,c,r){return 'scale('+scale+')'+(mu8Flipped(c,r)?' translate(100%,100%) rotate(180deg)':'');}
+  function mu8StudentFlip(room){var b=(room.elements||[]).find(function(o){return o.type==='board';});return !!(b&&Number(b.y)+Number(b.h)/2>Number(room.height)/2);}
+  function mu8PerspectiveLabel(flip,r){return flip===mu8StudentFlip(r)?'Schülerperspektive':'Lehrerperspektive';}
+  function mu8Svg(c,lesson,room,opt){
+    var rw=Number(room.width)||980,rh=Number(room.height)||620,flip=!!opt.flip;
+    var out='<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sitzplan" viewBox="0 0 '+rw+' '+rh+'" preserveAspectRatio="xMidYMid meet"><rect x="1" y="1" width="'+(rw-2)+'" height="'+(rh-2)+'" rx="12" fill="#fff" stroke="#64748b" stroke-width="2"/>';
+    function pos(o){var w=Number(o.w)||1,ht=Number(o.h)||1,x=Number(o.x)||0,y=Number(o.y)||0;return {x:flip?rw-x-w:x,y:flip?rh-y-ht:y,w:w,h:ht};}
+    function label(name,x,y,w,ht,maxFont,color){
+      name=String(name||'');if(!name)return '';
+      var fs=Math.max(5,Math.min(maxFont,ht*.42,w/Math.max(3,Math.min(name.length,Math.ceil(name.length/2)))*1.45));
+      var maxChars=Math.max(1,Math.floor(w/(fs*.55))), lines=[name];
+      if(name.length>maxChars&&ht>fs*2.15){var cut=name.lastIndexOf(' ',maxChars);if(cut<1)cut=Math.min(name.length-1,Math.ceil(name.length/2));lines=[name.slice(0,cut).trim(),name.slice(cut).trim()];}
+      return lines.map(function(line,i){var estimated=line.length*fs*.62,fit=estimated>w?' textLength="'+Math.max(1,w)+'" lengthAdjust="spacingAndGlyphs"':'';return '<text x="'+x+'" y="'+(y+(i-(lines.length-1)/2)*fs*1.05)+'" dominant-baseline="central" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+fs.toFixed(1)+'" font-weight="700" fill="'+color+'"'+fit+'>'+esc(line)+'</text>';}).join('');
+    }
+    if(opt.elements)(room.elements||[]).forEach(function(o){var p=pos(o),board=o.type==='board',fill=board?'#334155':o.type==='door'?'#fef3c7':o.type==='window'?'#e0f2fe':'#f1f5f9';out+='<rect x="'+p.x+'" y="'+p.y+'" width="'+p.w+'" height="'+p.h+'" rx="4" fill="'+fill+'" stroke="#94a3b8"/>'+label(o.label||o.type,p.x+p.w/2,p.y+p.h/2,Math.max(1,p.w-6),p.h,16,board?'#ffffff':'#334155');});
+    (room.desks||[]).forEach(function(d){var p=pos(getDeskPosFor(c,lesson,room,d)),students=studentsAtDesk(c,room,d).filter(function(st){return studentInClassOnDate(st,lesson.date);}),cap=Math.max(1,students.length,deskCapacity(d)),cols=cap>1?Math.min(cap,2):1,rows=Math.ceil(cap/cols),head=opt.numbers?Math.min(15,p.h*.2):0;
+      out+='<rect x="'+p.x+'" y="'+p.y+'" width="'+p.w+'" height="'+p.h+'" rx="6" fill="#fff" stroke="#64748b" stroke-width="1.5"/>';
+      if(opt.numbers)out+=label('Tisch '+(d.label||''),p.x+p.w/2,p.y+head/2,p.w-6,head,10,'#64748b');
+      var cw=p.w/cols,ch=(p.h-head)/rows;
+      for(var i=0;i<cap;i++){var col=i%cols,row=Math.floor(i/cols);if(flip){col=cols-1-col;row=rows-1-row;}var x=p.x+col*cw,y=p.y+head+row*ch;if(cap>1)out+='<rect x="'+(x+2)+'" y="'+(y+2)+'" width="'+Math.max(1,cw-4)+'" height="'+Math.max(1,ch-4)+'" rx="4" fill="none" stroke="#cbd5e1"/>';if(students[i])out+=label(students[i].name,x+cw/2,y+ch/2,Math.max(1,cw-8),Math.max(1,ch-6),24,'#102033');}
+    });return out+'</svg>';
+  }
+  function mu8OpenPlan(c,lesson,printMode){
+    var room=currentRoom();if(!room){showToast('Kein Raum vorhanden.');return;}
+    var opt={flip:mu8StudentFlip(room),elements:true,numbers:false,heading:true,date:true,landscape:true};
+    var panel=h('div',{class:'mu8-presentation',role:'dialog','aria-modal':'true','aria-label':printMode?'Sitzplan drucken':'Sitzordnung präsentieren'}),head=h('div',{class:'mu8-present-head'}),preview=h('div',{class:'mu8-present-plan'}),title=h('h2',{}),rotate=h('button',{class:'btn',text:'↻ 180°',onclick:function(){opt.flip=!opt.flip;draw();}});
+    function close(){panel.remove();document.body.classList.remove('mu8-presenting');document.removeEventListener('keydown',key);}
+    function key(e){if(e.key==='Escape'){e.preventDefault();close();}}
+    function draw(){title.textContent=(opt.heading?c.subject+' · '+c.name+' · ':'')+'Sitzordnung'+(opt.date&&printMode?' · '+mu3Date(lesson.date):'');preview.innerHTML=mu8Svg(c,lesson,room,opt);rotate.title=mu8PerspectiveLabel(opt.flip,room);perspective.textContent=mu8PerspectiveLabel(opt.flip,room);}
+    var perspective=h('span',{class:'subtle'});
+    head.appendChild(title);head.appendChild(perspective);head.appendChild(h('span',{class:'grow'}));head.appendChild(rotate);
+    if(!printMode)head.appendChild(h('button',{class:'btn',text:'PDF / Drucken',onclick:function(){close();mu8OpenPlan(c,lesson,true);}}));
+    head.appendChild(h('button',{class:'btn',text:'×','aria-label':'Schließen',onclick:close}));panel.appendChild(head);
+    if(printMode){var controls=h('div',{class:'row mu8-print-options',style:'padding:5px 0 12px'});var format=h('select',{title:'Papierformat',style:'width:auto'},[h('option',{value:'landscape',text:'A4 Querformat'}),h('option',{value:'portrait',text:'A4 Hochformat'})]);format.onchange=function(){opt.landscape=this.value==='landscape';draw();};controls.appendChild(format);[['heading','Klasse / Fach'],['date','Datum'],['numbers','Tischnummern'],['elements','Raumelemente']].forEach(function(a){var cb=h('input',{type:'checkbox'});cb.checked=opt[a[0]];cb.onchange=function(){opt[a[0]]=cb.checked;draw();};controls.appendChild(h('label',{},[cb,a[1]]));});controls.appendChild(h('button',{class:'btn primary',text:'PDF / Drucken',onclick:function(){mu8Print(c,lesson,room,opt);}}));panel.appendChild(controls);}
+    panel.appendChild(preview);document.body.appendChild(panel);document.body.classList.add('mu8-presenting');document.addEventListener('keydown',key);draw();
+  }
+  function mu8Print(c,lesson,room,opt){
+    var w=window.open('','_blank');if(!w){showToast('Bitte Popups für den Druck erlauben.');return;}
+    var heading=(opt.heading?esc(c.subject+' · '+c.name)+' · ':'')+'Sitzordnung',sub=(opt.date?esc(mu3Date(lesson.date))+' · ':'')+esc(mu8PerspectiveLabel(opt.flip,room));
+    var orientation=opt.landscape?'landscape':'portrait',width=opt.landscape?277:190,height=opt.landscape?166:253;
+    var css='@page{size:A4 '+orientation+';margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#102033}h1{font-size:18px;margin:0 0 3mm}p{font-size:12px;margin:0 0 3mm}.plan{width:'+width+'mm;height:'+height+'mm;break-inside:avoid;display:flex;align-items:center;justify-content:center}.plan svg{width:100%;height:100%;display:block}';
+    w.document.open();w.document.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Sitzplan</title><style>'+css+'</style></head><body><h1>'+heading+'</h1><p>'+sub+'</p><div class="plan">'+mu8Svg(c,lesson,room,opt)+'</div></body></html>');w.document.close();w.focus();setTimeout(function(){w.print();},150);
+  }
 
   state=muInit(load()); save();
   mu3Start();
