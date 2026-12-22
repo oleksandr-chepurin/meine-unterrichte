@@ -1495,7 +1495,7 @@ body:not(.classroom-active) .settings-layout:not(.nav-compact) .nav-label{font-s
 <script>
 (function(){
   'use strict';
-  var VERSION = 'v.1.4.b1 Beta';
+  var VERSION = 'v.1.4.b2 Beta';
   var STORAGE_KEY = 'meine-unterrichte-v1-0-a-beta';
   var appEl = document.getElementById('app');
   var toastEl = document.getElementById('toast');
@@ -3885,8 +3885,7 @@ body:not(.classroom-active) .settings-layout:not(.nav-compact) .nav-label{font-s
   function addClass(){ var r=state.rooms[0]||{id:''}; var c={id:uid('class'),subject:'Mathematik',name:'Neue Klasse',branch:'',role:'',schoolYear:state.schoolYear,topics:[{id:uid('topic'),title:'Neues Thema',startDate:todayISO()}],currentTopic:'Neues Thema',defaultRoomId:r.id,roomIds:r.id?[r.id]:[],weights:{mn:50,sn:50},students:[],seating:{},materialItems:[],lessonTemplate:['attendance','activity','grading','homework_give'],schedule:[]}; state.classes.push(c); ui.selectedClassSettingsId=c.id; save(); render(); }
   function renderScheduleEditor(panel,c){
     c.schedule=Array.isArray(c.schedule)?c.schedule:[];
-    var counts={total:c.schedule.length,canceled:0,extra:0,planned:0};
-    c.schedule.forEach(function(sl){ if(isSlotCanceled(sl)) counts.canceled++; else if(isSlotExtra(sl)) counts.extra++; else counts.planned++; });
+    var counts=mu17Counts(c);
     panel.appendChild(h('div',{class:'row',style:'justify-content:space-between'},[
       h('h3',{id:'class-section-schedule',text:'Stundenplan dieser Klasse'}),
       h('button',{class:'btn',text:'+ Stunde',onclick:function(){openScheduleSlotModal(c,false);}}),
@@ -3896,28 +3895,30 @@ body:not(.classroom-active) .settings-layout:not(.nav-compact) .nav-label{font-s
       h('span',{class:'badge blue',text:'gesamt: '+counts.total}),
       h('span',{class:'badge green',text:'geplant: '+counts.planned}),
       h('span',{class:'badge red',text:'ausgefallen: '+counts.canceled}),
-      h('span',{class:'badge amber',text:'extra: '+counts.extra})
+      h('span',{class:'badge amber',text:'extra: '+counts.extra}),
+      counts.free?h('span',{class:'badge',text:'schulfrei (nicht gezählt): '+counts.free}):null
     ]));
     var help=h('div',{class:'compact-help'},[h('button',{class:'btn small',text:ui.scheduleNoticeOpen?'Hinweis ausblenden':'? Hinweis',onclick:function(){ui.scheduleNoticeOpen=!ui.scheduleNoticeOpen; renderKeepScroll();}})]);
-    if(ui.scheduleNoticeOpen) help.appendChild(h('div',{class:'notice',text:'Hier planst du konkrete Stunden nach Datum. Die Uhrzeiten kommen aus „Stundenzeitplanung“. Ausgefallene Stunden bleiben sichtbar und können in eine andere Stunde übertragen werden. Mit „+→“ planst du dieselbe Stunde für die nächste Woche, wenn sie dort noch nicht vorhanden ist.'}));
+    if(ui.scheduleNoticeOpen) help.appendChild(h('div',{class:'notice',text:'Hier planst du konkrete Stunden nach Datum. Die Uhrzeiten kommen aus „Stundenzeitplanung“. Schulfreie Tage zählen nicht als Unterricht. Früher angelegte Einträge bleiben bei Bedarf einsehbar. Kalenderbedingter Ausfall wird automatisch angezeigt. Mit „+→“ planst du dieselbe Stunde für die nächste Woche, wenn sie dort noch nicht vorhanden ist.'}));
     panel.appendChild(help);
     if(!c.schedule.length){ panel.appendChild(h('p',{class:'subtle',text:'Noch keine geplanten Stunden.'})); return; }
     ui.mu15ScheduleUI=ui.mu15ScheduleUI||{};var cfg=ui.mu15ScheduleUI[c.id]||(ui.mu15ScheduleUI[c.id]={open:false,filter:'future',page:0});
-    panel.appendChild(h('button',{class:'btn',text:cfg.open?'Einzelstunden ausblenden':'Einzelstunden anzeigen ('+c.schedule.length+')',onclick:function(){cfg.open=!cfg.open;renderKeepScroll();}}));
+    panel.appendChild(h('button',{class:'btn',text:cfg.open?'Einzelstunden ausblenden':'Einzelstunden anzeigen ('+counts.total+')',onclick:function(){cfg.open=!cfg.open;renderKeepScroll();}}));
     if(!cfg.open)return;
+    if(counts.free)panel.appendChild(h('button',{class:'btn small',text:(cfg.showFree?'Schulfreie Einträge ausblenden':'Schulfreie Einträge anzeigen')+' ('+counts.free+')',onclick:function(){cfg.showFree=!cfg.showFree;cfg.page=0;renderKeepScroll();}}));
     var terms=mu14Periods(),opts=['future','past','all'].concat(terms.map(function(t){return t.id;})),sel=muSelect(opts,opts.includes(cfg.filter)?cfg.filter:'future',function(v){cfg.filter=v;cfg.page=0;renderKeepScroll();});Array.from(sel.options).forEach(function(o){var t=byId(terms,o.value);o.textContent={future:'Ab heute',past:'Vergangene Stunden',all:'Alle Stunden'}[o.value]||(t?t.name:o.value);});
-    var visible=allScheduleSlots(c).filter(function(s){var t=byId(terms,sel.value);return sel.value==='all'||sel.value==='future'&&s.date>=todayISO()||sel.value==='past'&&s.date<todayISO()||t&&s.date>=t.from&&s.date<=t.to;});var pages=Math.max(1,Math.ceil(visible.length/25));cfg.page=Math.min(cfg.page,pages-1);
+    var visible=allScheduleSlots(c).filter(function(s){if(!mu17Visible(c,s,cfg.showFree))return false;var t=byId(terms,sel.value);return sel.value==='all'||sel.value==='future'&&s.date>=todayISO()||sel.value==='past'&&s.date<todayISO()||t&&s.date>=t.from&&s.date<=t.to;});var pages=Math.max(1,Math.ceil(visible.length/25));cfg.page=Math.min(cfg.page,pages-1);
     panel.appendChild(h('div',{class:'row mu15-schedule-filter'},[sel,h('button',{class:'btn small',text:'←',disabled:cfg.page===0,onclick:function(){cfg.page--;renderKeepScroll();}}),h('span',{class:'hint',text:(visible.length?cfg.page*25+1:0)+'–'+Math.min((cfg.page+1)*25,visible.length)+' von '+visible.length}),h('button',{class:'btn small',text:'→',disabled:cfg.page>=pages-1,onclick:function(){cfg.page++;renderKeepScroll();}})]));
     if(!visible.length){panel.appendChild(h('p',{class:'hint',text:'Keine Stunden im gewählten Zeitraum.'}));return;}
     var table=h('table',{class:'schedule-table',style:'margin-top:10px'}); table.innerHTML='<colgroup><col class="col-date"><col class="col-period"><col class="col-time"><col class="col-room"><col class="col-topic"><col class="col-status"><col class="col-action"></colgroup><thead><tr><th class="td-date">Datum / Tag</th><th class="td-period">Std.</th><th class="td-time">Zeit</th><th class="td-room">Raum</th><th class="td-topic">Thema</th><th class="td-status">Status</th><th class="td-action">Aktion</th></tr></thead>'; var tb=h('tbody');
     visible.slice(cfg.page*25,(cfg.page+1)*25).forEach(function(sl){
       if(!sl.date) sl.date=todayISO(); sl.day=dayOfDate(sl.date); if(!sl.status) sl.status=sl.canceled?'canceled':(sl.extra?'extra':'planned');
-      var tr=h('tr'); if(isSlotCanceled(sl)) tr.style.opacity='.72';
+      var effective=mu17SlotState(c,sl),reason=mu17Reason(c,sl);var tr=h('tr'); if(effective==='canceled'||effective==='free') tr.style.opacity='.72';
       var date=h('input',{class:'input',type:'date',value:sl.date||todayISO(),style:'width:100%;min-width:0'});
-      date.addEventListener('change',function(){ if(mu14Linked(c,sl)){showToast('Dokumentierte Stunde bitte über die Übertragen-Funktion ändern.');renderKeepScroll();return;} mu14Exception(c,sl); sl.date=this.value||todayISO(); sl.day=dayOfDate(sl.date); save(); renderKeepScroll(); });
+      date.addEventListener('change',function(){ if(mu14Linked(c,sl)){showToast('Dokumentierte Stunde bitte über die Übertragen-Funktion ändern.');renderKeepScroll();return;} if(mu6Blocked(this.value||todayISO(),sl.period,c.id)){showToast('Datum ist im Schulkalender blockiert.');renderKeepScroll();return;} mu14Exception(c,sl); sl.date=this.value||todayISO(); sl.day=dayOfDate(sl.date); save(); renderKeepScroll(); });
       tr.appendChild(h('td',{class:'td-date'},[h('div',{class:'schedule-date-cell'},[h('span',{class:'day-badge',text:dayName(dayOfDate(sl.date||todayISO()))}),date].concat(sl.movedTo?[h('div',{class:'tiny schedule-moved',text:'→ '+sl.movedTo})]:[]))]));
       var per=h('select',{}); for(var p=1;p<=8;p++) per.appendChild(h('option',{value:String(p),text:String(p)})); per.value=String(sl.period||1);
-      per.addEventListener('change',function(){if(mu14Linked(c,sl)){showToast('Dokumentierte Stunde bitte über die Übertragen-Funktion ändern.');renderKeepScroll();return;} mu14Exception(c,sl); sl.period=Number(this.value)||1; applyPeriodTimeToSlot(sl); save(); renderKeepScroll();});
+      per.addEventListener('change',function(){if(mu14Linked(c,sl)){showToast('Dokumentierte Stunde bitte über die Übertragen-Funktion ändern.');renderKeepScroll();return;} if(mu6Blocked(sl.date,Number(this.value),c.id)){showToast('Stunde ist im Schulkalender blockiert.');renderKeepScroll();return;} mu14Exception(c,sl); sl.period=Number(this.value)||1; applyPeriodTimeToSlot(sl); save(); renderKeepScroll();});
       tr.appendChild(h('td',{class:'td-period'},[per]));
       tr.appendChild(h('td',{class:'td-time'},[document.createTextNode((sl.start||'--:--')+'–'+(sl.end||'--:--'))]));
       var room=h('select',{}); state.rooms.forEach(function(r){room.appendChild(h('option',{value:r.id,text:r.name}));}); room.value=sl.roomId||c.defaultRoomId||''; room.addEventListener('change',function(){if(sl.weekPlanId)sl.weekPlanOverride=true;sl.roomId=this.value;if(c.roomIds.indexOf(this.value)<0)c.roomIds.push(this.value);save();renderKeepScroll();});
@@ -3925,7 +3926,7 @@ body:not(.classroom-active) .settings-layout:not(.nav-compact) .nav-label{font-s
       tr.appendChild(h('td',{class:'td-room'},[room])); tr.appendChild(h('td',{class:'td-topic'},[h('span',{class:'topic-auto-text',title:'Thema automatisch nach Datum',text:autoTopic})]));
       var status=h('select',{}); [['planned','geplant'],['canceled','Ausfall'],['extra','Extra']].forEach(function(x){status.appendChild(h('option',{value:x[0],text:x[1]}));}); status.value=sl.status||'planned';
       status.addEventListener('change',function(){if(sl.weekPlanId)sl.weekPlanOverride=true;sl.status=this.value; sl.canceled=this.value==='canceled'; sl.extra=this.value==='extra'; state.lessons.forEach(function(l){if(l.classId===c.id&&l.scheduleId===sl.id&&l.date===sl.date)l.canceled=sl.canceled;}); save(); renderKeepScroll();});
-      tr.appendChild(h('td',{class:'td-status'},[status]));
+      tr.appendChild(h('td',{class:'td-status'},[reason?h('span',{class:'badge red',title:reason,text:effective==='free'?'schulfrei':'Ausfall · Kalender'}):effective==='canceled'&&!isSlotCanceled(sl)?h('span',{class:'badge red',text:'Ausfall'}):status]));
       var nextDate = addDaysISO(sl.date||todayISO(), 7);
       var nextExists = scheduleSlotExists(c, nextDate, Number(sl.period)||1);
       tr.appendChild(h('td',{class:'td-action'},[h('div',{class:'row nowrap'},[
@@ -3941,6 +3942,7 @@ body:not(.classroom-active) .settings-layout:not(.nav-compact) .nav-label{font-s
   function planSameSlotNextWeek(c,sl){
     var ndate = addDaysISO(sl.date||todayISO(), 7);
     var nper = Number(sl.period)||1;
+    if(mu6Blocked(ndate,nper,c.id)){showToast('Termin ist im Schulkalender blockiert.');return;}
     if(scheduleSlotExists(c, ndate, nper)){ showToast('Diese Stunde ist nächste Woche bereits geplant.'); return; }
     var pt=periodTime(nper)||{};
     c.schedule.push({
@@ -3972,7 +3974,7 @@ body:not(.classroom-active) .settings-layout:not(.nav-compact) .nav-label{font-s
     showModal(extra?'Extra-Stunde planen':'Neue Stunde planen',body,function(){
       var d=date.value||todayISO(), nper=Number(per.value)||1, pt=periodTime(nper)||{};
       if(scheduleSlotExists(c,d,nper) && !confirm('Diese Klasse hat an diesem Datum in dieser Stunde schon einen Eintrag. Trotzdem anlegen?')) return;
-      var st=status.value||'planned';
+      var st=status.value||'planned';if(st!=='canceled'&&mu6Blocked(d,nper,c.id)){showToast('Termin ist im Schulkalender blockiert.');return;}
       var sl={id:uid('slot'),date:d,day:dayOfDate(d),period:nper,start:pt.start||'',end:pt.end||'',roomId:room.value||c.defaultRoomId||'',topic:'',status:st,extra:st==='extra',canceled:st==='canceled'};
       c.schedule.push(sl); if(sl.roomId && c.roomIds.indexOf(sl.roomId)<0)c.roomIds.push(sl.roomId);
       save(); showToast((st==='extra'?'Extra-Stunde':'Stunde')+' geplant.'); renderKeepScroll();
@@ -4724,9 +4726,27 @@ body:not(.classroom-active) .settings-layout:not(.nav-compact) .nav-label{font-s
   function mu7ModalStack(){var backs=Array.from(document.querySelectorAll('body > .modal-backdrop'));backs.forEach(function(b,i){var hide=i!==backs.length-1;b.hidden=hide;b.setAttribute('aria-hidden',String(hide));if('inert' in b)b.inert=hide;});}
   var mu7ModalObserver=new MutationObserver(mu7ModalStack);mu7ModalObserver.observe(document.body,{childList:true});
   function mu6Events(){return Array.isArray(state.schoolCalendar)?state.schoolCalendar:(state.schoolCalendar=[]);}
-  function mu6Matches(e,date,p,cid){return date>=e.from&&date<=e.to&&(p==null||e.whole||(+p>=+e.first&&+p<=+e.last))&&(e.global||e.own||!cid||(e.classes||[]).includes(cid));}
-  function mu6Blocked(date,p,cid){return mu6Events().some(function(e){return (e.own||e.cancel)&&mu6Matches(e,date,p,cid);});}
-  function mu6ForDay(date,classes,p){return mu6Events().filter(function(e){return classes.some(function(c){return mu6Matches(e,date,p,c.id);})||e.global&&mu6Matches(e,date,p,null);});}
+  function mu17FreeEvent(e){return e.category==='free'||(!e.category&&['Ferien','Feiertag','Schulfreier Tag','Beweglicher Ferientag','Schulinterne Fortbildung'].includes(e.kind));}
+  function mu6Matches(e,date,p,cid){return date>=e.from&&date<=e.to&&(mu17FreeEvent(e)||(p==null||e.whole||(+p>=+e.first&&+p<=+e.last))&&(e.global||e.own||!cid||(e.classes||[]).includes(cid)));}
+  function mu17BlockingEvent(e,date,p,cid){return (mu17FreeEvent(e)||e.own||e.cancel)&&mu6Matches(e,date,p,cid);}
+  function mu6Blocked(date,p,cid){return mu6Events().some(function(e){return mu17BlockingEvent(e,date,p,cid);});}
+  function mu17Free(date,events){return (events||mu6Events()).some(function(e){return mu17FreeEvent(e)&&date>=e.from&&date<=e.to;});}
+  function mu17SlotState(c,s){if(mu17Free(s.date))return 'free';if(mu6Blocked(s.date,s.period,c.id)||isSlotCanceled(s)||state.lessons.some(function(l){return l.classId===c.id&&l.scheduleId===s.id&&l.date===s.date&&l.canceled;}))return 'canceled';return isSlotExtra(s)?'extra':'planned';}
+  function mu17Reason(c,s){return mu6Events().filter(function(e){return mu17BlockingEvent(e,s.date,s.period,c.id);}).map(function(e){return e.name||e.kind;}).join(' · ');}
+  function mu17Counts(c){var n={total:0,planned:0,canceled:0,extra:0,free:0};(c.schedule||[]).forEach(function(s){var k=mu17SlotState(c,s);n[k]++;if(k!=='free')n.total++;});return n;}
+  function mu17Visible(c,s,showFree){return !!showFree||mu17SlotState(c,s)!=='free'||mu14Linked(c,s);}
+  function mu17CalendarChanged(previous){
+    // Recreate only upcoming occurrences that were skipped solely because of a school-free day.
+    state.classes.forEach(function(c){
+      Object.keys(c.weekPlans||{}).forEach(function(id){
+        var term=mu14Periods().find(function(t){return t.id===id;}),plan=c.weekPlans[id];if(!term||!plan||!Array.isArray(plan.cells))return;
+        var p=mu14Preview(c,term,plan.from||term.from,plan.cells);
+        p.add.filter(function(s){return mu17Free(s.date,previous)&&!mu17Free(s.date);}).forEach(function(s){c.schedule.push(Object.assign({id:uid('slot')},s));});
+      });
+      mu16SyncExisting(c);
+    });
+  }
+  function mu6ForDay(date,classes,p){return mu6Events().filter(function(e){return classes.some(function(c){return mu6Matches(e,date,p,c.id);})||(e.global||mu17FreeEvent(e))&&mu6Matches(e,date,p,null);});}
   function mu6Color(e){return e.kind==='Ferien'?'#fef3c7':e.kind==='Feiertag'?'#fce7f3':e.global?'#e2e8f0':e.kind==='Unterrichtsausfall'?'#fee2e2':'#ede9fe';}
   function mu6HasData(l){return (l.observations||[]).length||Object.keys(l.grades||{}).length||Object.keys(l.attendance||{}).length||Object.keys(l.notes||{}).length||(l.cards||[]).length||Object.keys(l.material||{}).length||(l.blocks||[]).some(function(b){return b.test&&(Object.keys(b.test.points||{}).length||Object.keys(b.test.grades||{}).length);})||Object.keys(l.homework&&l.homework.check||{}).length;}
   var MU7_FREE=['Ferien','Feiertag','Schulfreier Tag','Beweglicher Ferientag','Schulinterne Fortbildung'];
@@ -4748,22 +4768,22 @@ body:not(.classroom-active) .settings-layout:not(.nav-compact) .nav-label{font-s
     if(cat!=='free'){body.appendChild(h('label',{class:'row'},[whole,'Ganztägig']));periods.appendChild(muField('Von Stunde',first));periods.appendChild(muField('Bis Stunde',last));body.appendChild(periods);}
     if(cat==='class'){body.appendChild(h('b',{text:'Betroffene Klassen'}));body.appendChild(h('label',{class:'row'},[all,'Alle Klassen']));body.appendChild(classBox);body.appendChild(h('label',{class:'row'},[own,'Unter meiner Aufsicht / Leitung']));body.appendChild(h('label',{class:'row'},[cancel,'Regulären Unterricht ausfallen lassen']));}
     body.appendChild(effect);body.appendChild(muField('Bemerkung',note));body.appendChild(err);[whole,all,own,cancel].forEach(function(x){x.addEventListener('change',refresh);});from.onchange=function(){if(to.value<from.value)to.value=from.value;};refresh();
-    var back=showModal(mu7CategoryLabel(cat)+' · Eintrag',body,null,'Speichern');var btn=back.querySelector('.primary');btn.onclick=function(){var ids=checks.filter(function(x){return x.x.checked;}).map(function(x){return x.c.id;}),v=Object.assign({},e,{category:cat,kind:kind.value,name:name.value.trim()||kind.value,from:from.value,to:to.value,whole:cat==='free'||whole.checked,first:+first.value,last:+last.value,global:cat==='free'||(cat==='class'&&all.checked),classes:cat==='class'?ids:[],own:cat==='own'||(cat==='class'&&own.checked),cancel:cat!=='class'||cancel.checked,note:note.value.trim()});if(!v.from||!v.to||v.to<v.from||(!v.whole&&(!first.value||!last.value||v.first>v.last))||(cat==='class'&&!v.global&&!ids.length)){err.textContent='Bitte Zeitraum und betroffene Klassen prüfen.';return;}var conflicts=(state.lessons||[]).filter(function(l){return (v.own||v.cancel)&&mu6Matches(v,l.date,l.period||null,l.classId)&&mu6HasData(l)&&!(old&&(old.own||old.cancel)&&mu6Matches(old,l.date,l.period||null,l.classId));});if(conflicts.length){err.textContent='Konflikt: '+conflicts.length+' dokumentierte Stunde(n). Bitte Zeitraum anpassen; bestehende Leistungsdaten werden nicht ausgeblendet.';return;}state.schoolCalendar=mu6Events().filter(function(x){return x.id!==v.id;}).concat([v]);save();back.remove();if(done)done();};
+    var back=showModal(mu7CategoryLabel(cat)+' · Eintrag',body,null,'Speichern');var btn=back.querySelector('.primary');btn.onclick=function(){var ids=checks.filter(function(x){return x.x.checked;}).map(function(x){return x.c.id;}),v=Object.assign({},e,{category:cat,kind:kind.value,name:name.value.trim()||kind.value,from:from.value,to:to.value,whole:cat==='free'||whole.checked,first:+first.value,last:+last.value,global:cat==='free'||(cat==='class'&&all.checked),classes:cat==='class'?ids:[],own:cat==='own'||(cat==='class'&&own.checked),cancel:cat!=='class'||cancel.checked,note:note.value.trim()});if(!v.from||!v.to||v.to<v.from||(!v.whole&&(!first.value||!last.value||v.first>v.last))||(cat==='class'&&!v.global&&!ids.length)){err.textContent='Bitte Zeitraum und betroffene Klassen prüfen.';return;}var conflicts=(state.lessons||[]).filter(function(l){return (v.own||v.cancel)&&mu6Matches(v,l.date,l.period||null,l.classId)&&mu6HasData(l)&&!(old&&(old.own||old.cancel)&&mu6Matches(old,l.date,l.period||null,l.classId));});if(conflicts.length){err.textContent='Konflikt: '+conflicts.length+' dokumentierte Stunde(n). Bitte Zeitraum anpassen; bestehende Leistungsdaten werden nicht ausgeblendet.';return;}var previous=mu6Events().slice();state.schoolCalendar=previous.filter(function(x){return x.id!==v.id;}).concat([v]);mu17CalendarChanged(previous);save();back.remove();if(done)done();};
   }
   function mu6List(panel,done,opts){opts=opts||{};var cat=opts.category||'free',filter='all';function drawList(){clear(panel);var tabs=h('div',{class:'mu7-tabs'});['free','class','own'].forEach(function(k){tabs.appendChild(h('button',{class:'btn small'+(k===cat?' active':''),text:mu7CategoryLabel(k),onclick:function(){cat=k;filter='all';drawList();}}));});tabs.appendChild(h('button',{class:'btn small primary',text:'+ Neu',onclick:function(){mu6Editor(null,changed,{category:cat,classId:opts.classId,date:opts.date});}}));panel.appendChild(tabs);
     if(cat==='class'){var sel=muSelect(['all'].concat(state.classes.map(function(c){return c.id;})),filter);Array.from(sel.options).forEach(function(o){var c=byId(state.classes,o.value);o.textContent=c?c.subject+' · '+c.name:'Alle Klassen';});sel.onchange=function(){filter=sel.value;drawList();};panel.appendChild(sel);}
-    var list=h('div',{class:'mu7-list'}),entries=mu6Events().filter(function(e){return mu7Category(e)===cat&&(filter==='all'||e.global||(e.classes||[]).includes(filter));}).sort(function(a,b){return a.from.localeCompare(b.from)||a.to.localeCompare(b.to)||a.name.localeCompare(b.name);});if(!entries.length)list.appendChild(h('p',{class:'hint',text:'Keine Einträge.'}));entries.forEach(function(e){var meta=[mu3Date(e.from)+(e.to!==e.from?' – '+mu3Date(e.to):'')];if(e.kind!==e.name)meta.push(e.kind);if(!e.whole)meta.push(e.first+'.–'+e.last+'. Std.');if(cat==='class')meta.push(e.global?'Alle Klassen':(e.classes||[]).map(function(id){var c=byId(state.classes,id);return c?c.subject+' '+c.name:id;}).join(', '));if(e.own&&cat==='class')meta.push('Aufsicht');if(cat==='class'&&!e.cancel&&!e.own)meta.push('Ohne Ausfall');var info=h('div',{},[h('b',{text:e.name}),h('div',{class:'hint',text:meta.join(' · ')})]);if(e.note)info.appendChild(h('div',{class:'hint',text:e.note}));list.appendChild(h('div',{class:'mu7-entry',style:'--event-color:'+mu6Color(e)},[info,h('div',{class:'row'},[h('button',{class:'btn small',text:'✎',title:'Bearbeiten','aria-label':'Bearbeiten '+e.name,onclick:function(){mu6Editor(e,changed);}}),h('button',{class:'btn small danger',text:'🗑',title:'Löschen','aria-label':'Löschen '+e.name,onclick:function(){showConfirmModal('Eintrag löschen?',e.name,function(){state.schoolCalendar=mu6Events().filter(function(x){return x.id!==e.id;});save();changed();});}})])]));});panel.appendChild(list);}
+    var list=h('div',{class:'mu7-list'}),entries=mu6Events().filter(function(e){return mu7Category(e)===cat&&(filter==='all'||e.global||(e.classes||[]).includes(filter));}).sort(function(a,b){return a.from.localeCompare(b.from)||a.to.localeCompare(b.to)||a.name.localeCompare(b.name);});if(!entries.length)list.appendChild(h('p',{class:'hint',text:'Keine Einträge.'}));entries.forEach(function(e){var meta=[mu3Date(e.from)+(e.to!==e.from?' – '+mu3Date(e.to):'')];if(e.kind!==e.name)meta.push(e.kind);if(!e.whole)meta.push(e.first+'.–'+e.last+'. Std.');if(cat==='class')meta.push(e.global?'Alle Klassen':(e.classes||[]).map(function(id){var c=byId(state.classes,id);return c?c.subject+' '+c.name:id;}).join(', '));if(e.own&&cat==='class')meta.push('Aufsicht');if(cat==='class'&&!e.cancel&&!e.own)meta.push('Ohne Ausfall');var info=h('div',{},[h('b',{text:e.name}),h('div',{class:'hint',text:meta.join(' · ')})]);if(e.note)info.appendChild(h('div',{class:'hint',text:e.note}));list.appendChild(h('div',{class:'mu7-entry',style:'--event-color:'+mu6Color(e)},[info,h('div',{class:'row'},[h('button',{class:'btn small',text:'✎',title:'Bearbeiten','aria-label':'Bearbeiten '+e.name,onclick:function(){mu6Editor(e,changed);}}),h('button',{class:'btn small danger',text:'🗑',title:'Löschen','aria-label':'Löschen '+e.name,onclick:function(){showConfirmModal('Eintrag löschen?',e.name,function(){var previous=mu6Events().slice();state.schoolCalendar=previous.filter(function(x){return x.id!==e.id;});mu17CalendarChanged(previous);save();changed();});}})])]));});panel.appendChild(list);}
     function changed(){drawList();if(done)done();}drawList();
   }
   function mu6Manage(draw,opts){var panel=h('div',{});mu6List(panel,draw,opts);var back=showModalCancelOnly('Kalenderverwaltung',panel);back.querySelector('.modal').classList.add('mu7-manager');}
   function mu7AddMenu(date,preferred,done,period){var body=h('div',{class:'mu7-menu'},[h('p',{class:'hint',text:mu3Date(date)+(period?' · '+period+'. Std.':'')})]);var back=showModalCancelOnly('Hinzufügen',body);function action(label,fn){body.appendChild(h('button',{class:'btn',text:label,onclick:function(){back.remove();fn();}}));}action('Unterricht',function(){mu4AddPlanLesson(date,preferred,function(){done();},period);});action('Leistungsnachweis',function(){mu15Manager(preferred,done,date,period);});[['Unterrichtsausfall','class','Unterrichtsausfall'],['Klassenveranstaltung','class','Klassenfahrt'],['Eigener Termin / Aufsicht','own','Eigene Veranstaltung'],['Schulfreier Tag','free','Schulfreier Tag']].forEach(function(x){action(x[0],function(){mu6Editor(null,done,{category:x[1],kind:x[2],date:date,classId:preferred,period:period});});});}
 
   function mu4PlanRows(date,classes){
-    var rows=[];classes.forEach(function(c){var bounds=mu3SchoolBounds(c);if((bounds.start&&date<bounds.start)||(bounds.end&&date>bounds.end))return;scheduleForDate(c,date).forEach(function(slot){rows.push({c:c,slot:slot,date:date});});});
+    var rows=[];classes.forEach(function(c){var bounds=mu3SchoolBounds(c);if((bounds.start&&date<bounds.start)||(bounds.end&&date>bounds.end))return;scheduleForDate(c,date).forEach(function(slot){if(!mu17Free(date))rows.push({c:c,slot:slot,date:date});});});
     return rows.sort(function(a,b){var ap=periodTime(a.slot.period)||{},bp=periodTime(b.slot.period)||{};return (mu3TimeMinutes(a.slot.start||ap.start)??9999)-(mu3TimeMinutes(b.slot.start||bp.start)??9999)||Number(a.slot.period)-Number(b.slot.period);});
   }
   function mu4PeriodFree(date,p){
-    if(mu6Events().some(function(e){return (e.global||e.own)&& (e.cancel||e.own)&&mu6Matches(e,date,p.period,null);}))return false; var start=mu3TimeMinutes(p.start),end=mu3TimeMinutes(p.end);if(start==null||end==null||end<=start)return false;
+    if(mu6Events().some(function(e){return (e.global||e.own||mu17FreeEvent(e))&&mu17BlockingEvent(e,date,p.period,null);}))return false; var start=mu3TimeMinutes(p.start),end=mu3TimeMinutes(p.end);if(start==null||end==null||end<=start)return false;
     return !mu4PlanRows(date,state.classes).filter(mu3Eligible).some(function(r){var pt=periodTime(r.slot.period)||{},s=mu3TimeMinutes(r.slot.start||pt.start),e=mu3TimeMinutes(r.slot.end||pt.end);return Number(r.slot.period)===Number(p.period)||(s!=null&&e!=null&&s<end&&start<e);});
   }
   function mu4AddPlanLesson(date,preferred,onAdded,preferredPeriod){
@@ -4878,7 +4898,7 @@ body:not(.classroom-active) .settings-layout:not(.nav-compact) .nav-label{font-s
   function mu14Conflict(c,date,pt){
     var a=mu3TimeMinutes(pt.start),b=mu3TimeMinutes(pt.end);
     return state.classes.filter(function(x){return x.id!==c.id;}).filter(function(x){
-      return scheduleForDate(x,date).some(function(s){if(isSlotCanceled(s))return false;var p=periodTime(s.period)||{},start=mu3TimeMinutes(s.start||p.start),end=mu3TimeMinutes(s.end||p.end);return +s.period===+pt.period||(a!=null&&b!=null&&start!=null&&end!=null&&start<b&&a<end);});
+      return scheduleForDate(x,date).some(function(s){if(mu17SlotState(x,s)!=='planned'&&mu17SlotState(x,s)!=='extra')return false;var p=periodTime(s.period)||{},start=mu3TimeMinutes(s.start||p.start),end=mu3TimeMinutes(s.end||p.end);return +s.period===+pt.period||(a!=null&&b!=null&&start!=null&&end!=null&&start<b&&a<end);});
     });
   }
   function mu14Preview(c,term,from,cells){
@@ -4888,9 +4908,10 @@ body:not(.classroom-active) .settings-layout:not(.nav-compact) .nav-label{font-s
     var periods=state.periodTimes||defaultPeriodTimes();
     for(var d=start;d<=end;d=addDaysISO(d,1)){
       periods.forEach(function(pt){if(!selected.has(mu14Cell(dayOfDate(d),pt.period)))return;var k=mu14Key(d,pt.period),old=existing.get(k);desired.add(k);
+        if(mu17Free(d)){out.blocked++;return;}
         if(exceptions.has(k)){out.exceptions++;return;}
         if(old){out.existing++;if(mu6Blocked(d,pt.period,c.id))out.blocked++;else if(!isSlotCanceled(old))out.active++;return;}
-        var conflicts=mu14Conflict(c,d,pt);if(conflicts.length){out.conflicts.push({date:d,period:pt.period,names:conflicts.map(function(x){return x.subject+' '+x.name;}).join(', ')});return;}
+        var conflicts=mu6Blocked(d,pt.period,c.id)?[]:mu14Conflict(c,d,pt);if(conflicts.length){out.conflicts.push({date:d,period:pt.period,names:conflicts.map(function(x){return x.subject+' '+x.name;}).join(', ')});return;}
         if(mu6Blocked(d,pt.period,c.id))out.blocked++;else out.active++;
         out.add.push({date:d,day:dayOfDate(d),period:+pt.period,start:pt.start,end:pt.end,roomId:c.defaultRoomId||'',topic:'',status:'planned',canceled:false,extra:false,weekPlanId:term.id});
       });
