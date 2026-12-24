@@ -1527,6 +1527,35 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
 .mu22-missed{padding:10px;border:1px solid #f59e0b;background:#fffbeb;border-radius:10px;display:grid;gap:6px}
 .mu22-missed .row{flex-wrap:wrap}.mu22-missed .btn{min-height:36px}
 </style>
+<style>
+/* v1.4.c5: direct Nachtermin action, timetable suggestions, empty desks */
+.desk.mu23-empty-desk{background:transparent!important;border:2px dashed #94a3b8!important;box-shadow:none!important;outline:none!important;pointer-events:none!important;opacity:.85!important}
+.mu22-marker.mu23-n-button{pointer-events:auto!important;cursor:pointer;min-width:26px;min-height:23px;padding:2px 4px;line-height:1;font-size:12px;box-shadow:0 1px 3px #78350f20;touch-action:manipulation}
+.mu23-n-button[aria-disabled=true]{background:#e2e8f0;color:#475569;border-color:#94a3b8;cursor:not-allowed}
+.seat-panel[role=group]{font:inherit;cursor:pointer}
+.mu23-slot-suggestions{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px}
+.mu23-slot-suggestions[hidden]{display:none!important}.mu23-slot-suggestions .row{flex-wrap:wrap}
+.mu23-slot-suggestions .btn{min-height:36px;border-color:#86efac;color:#166534;background:white}
+.mu23-slot-suggestions .btn.active,.mu23-planned-select{background:#dcfce7!important;border-color:#16a34a!important;color:#166534!important;font-weight:600}
+.mu15-picks label.mu23-unavailable{background:#f1f5f9;color:#64748b;border-color:#cbd5e1}
+.mu15-picks label.mu23-unavailable .hint{display:block;color:#9a3412}
+</style>
+<style>
+/* v1.4.c6: separate calendar appointments by mode; no overlapping month marks. */
+.mu6-calendar .mu4-cal-grid .cal-day{height:auto;min-height:53px;align-self:stretch}
+.mu6-calendar .mu4-cal-grid .mu4-day-open{flex:0 0 auto;height:auto;min-height:44px;gap:2px;justify-content:flex-start;padding:2px}
+.mu6-calendar .mu4-cal-grid .mu4-day-open .tiny{max-width:100%;margin-bottom:0;padding:0}
+.mu6-calendar .mu4-cal-grid .mu4-day-add{top:3px;bottom:auto;right:3px}
+.mu24-month-marks{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;width:100%;min-width:0;margin:0 0 1px}
+.mu24-month-marks .mu15-month-mark{position:static;inset:auto;max-width:none;min-width:0;width:100%;min-height:23px;padding:3px 2px;white-space:normal;overflow-wrap:anywhere;line-height:1.12;text-overflow:clip;z-index:auto;font-size:clamp(9px,1.4vw,11px);text-align:center}
+.mu24-main{background:#dbeafe!important;color:#1e40af!important;border-color:#93c5fd!important}
+.mu24-makeup{background:#ffedd5!important;color:#9a3412!important;border-color:#fdba74!important}
+.mu24-replacement{background:#ede9fe!important;color:#5b21b6!important;border-color:#c4b5fd!important}
+.mu24-legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:4px 0 6px}
+.mu24-legend span{font-size:11px;font-weight:600;padding:3px 7px;border:1px solid;border-radius:6px}
+.mu24-appointment{display:grid;gap:10px}.mu24-appointment h3{margin:0}.mu24-appointment .row{flex-wrap:wrap}
+.mu24-appointment .mu24-participants{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px;list-style:none;padding:0;margin:0}.mu24-appointment .mu24-participants li{border:1px solid var(--line);border-radius:8px;padding:6px 8px;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -1535,7 +1564,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
 <script>
 (function(){
   'use strict';
-  var VERSION = 'v.1.4.c4 Beta';
+  var VERSION = 'v.1.4.c6 Beta';
   var STORAGE_KEY = 'meine-unterrichte-v1-0-a-beta';
   var appEl = document.getElementById('app');
   var toastEl = document.getElementById('toast');
@@ -2435,10 +2464,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     setTimeout(run,60);
     setTimeout(run,180);
   }
-  function shouldShowDeskInLesson(c,lesson,room,d){
-    if(ui.mode!=='unterricht') return true;
-    return studentsAtDesk(c,room,d).length>0;
-  }
+  function shouldShowDeskInLesson(c,lesson,room,d){return true;}
   function enableClassroomPinchZoom(scroll,room){
     var pts={}, startDist=0, startZoom=ui.classroomZoom||1, touchActive=false, panStart=null, pinchStart=null, zoomRaf=0;
     function distPts(a,b){ var dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy); }
@@ -2766,6 +2792,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
   function setDeskStudents(c,roomId,deskId,ids){ var seating=seatingFor(c,roomId); ids=(ids||[]).filter(Boolean).slice(0,4); if(!ids.length) delete seating[deskId]; else seating[deskId]=(ids.length===1?ids[0]:ids); }
   function renderDesk(c,lesson,room,d0){
     var d=getDeskPosFor(c,lesson,room,d0); var students=studentsAtDesk(c,room,d0).filter(function(x){return studentInClassOnDate(x,lesson.date||todayISO());}); var st=students[0]||null; var block=currentBlock(); var att=lesson.attendance && st?lesson.attendance[st.id]:null;
+    if(ui.mode==='unterricht'&&!st)return h('div',{class:'desk mu23-empty-desk',style:'left:'+d.x+'px;top:'+d.y+'px;width:'+d.w+'px;height:'+d.h+'px','aria-hidden':'true'});
     var info=st?lastObservedInfo(c,st.id,lesson):{gap:0}; var cls='desk'; if(ui.mode==='sitzordnung') cls+=' seating-mode'; if(deskCapacity(d0)>1) cls+=' multi-seat'; if(info.gap>=3) cls+=' warn'; if(att&&att.status==='absent' && students.length<=1) cls+=' absent locked'; if(att&&att.status==='late' && students.length<=1) cls+=' late'; if(st&&ui.selectedStudentId===st.id) cls+=' selected'; if(st&&isMultiSelected(st.id)) cls+=' group-selected';
     var desk=h('div',{class:cls,style:'left:'+d.x+'px;top:'+d.y+'px;width:'+d.w+'px;height:'+d.h+'px'});
     if(students.length>1 && (ui.mode==='unterricht' || groupWorkPreparing(c))){
@@ -2902,7 +2929,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     students.forEach(function(s){
       var absent=isStudentAbsent(lesson,s.id);
       var cls='seat-panel '+(absent?'absent ':'')+activityLevelForStudent(lesson,block,s.id)+' '+(isMultiSelected(s.id)?'group-selected':'');
-      var panel=h('button',{class:cls,onclick:function(e){
+      var panel=h('div',{class:cls,role:'group',tabindex:'0','aria-label':s.name,onkeydown:function(e){if(e.target===panel&&(e.key==='Enter'||e.key===' ')){e.preventDefault();panel.click();}},onclick:function(e){
         e.stopPropagation();
         if(groupWorkPreparing(c)){ assignStudentToActiveGW(c,lesson,s.id); return; }
         if(block&&block.type==='attendance'){toggleAttendance(lesson,s);return;}
@@ -4892,14 +4919,14 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     var date=lesson&&lesson.date||todayISO(),cursor=new Date(date+'T12:00:00'),month=new Date(cursor);month.setDate(1);var view=state.planView==='week'?'week':'month';
     var body=h('div',{class:'mu4-plan'}),gridWrap=h('div',{}),filter=muSelect(['all'].concat(state.classes.map(function(x){return x.id;})),(c&&c.id)||'all',draw),popup=null,anchor=null;
     Array.from(filter.options).forEach(function(o){var x=byId(state.classes,o.value);o.textContent=x?x.subject+' · '+x.name:'Alle Klassen';});
-    var controls=h('div',{class:'row mu6-controls'}),modes=h('div',{class:'mu6-segment'});controls.appendChild(filter);['month','week'].forEach(function(v){modes.appendChild(h('button',{class:'btn small',text:v==='month'?'Monat':'Woche',onclick:function(){view=v;state.planView=v;month=new Date(cursor);month.setDate(1);save();draw();},'data-mode':v}));});controls.appendChild(modes);controls.appendChild(h('button',{class:'btn small',text:'Leistungsnachweise',onclick:function(){closePopup();mu15Manager(filter.value==='all'?null:filter.value,draw,isoFromDateObj(cursor));}}));controls.appendChild(h('button',{class:'btn small',text:'Stundenplanung',onclick:function(){closePopup();mu14OpenWeekly(filter.value==='all'?null:filter.value,draw);}}));controls.appendChild(h('button',{class:'btn small',text:'◷ Auto',title:'Zum aktuellen Unterricht',onclick:function(){closeModalByElement(body);ui.mu3Auto=true;mu3AutoCheck(true);}}));controls.appendChild(h('button',{class:'btn small',text:'⚙ Kalender',onclick:function(){closePopup();mu6Manage(draw,{classId:filter.value==='all'?null:filter.value});}}));body.appendChild(controls);body.appendChild(gridWrap);
+    var controls=h('div',{class:'row mu6-controls'}),modes=h('div',{class:'mu6-segment'});controls.appendChild(filter);['month','week'].forEach(function(v){modes.appendChild(h('button',{class:'btn small',text:v==='month'?'Monat':'Woche',onclick:function(){view=v;state.planView=v;month=new Date(cursor);month.setDate(1);save();draw();},'data-mode':v}));});controls.appendChild(modes);controls.appendChild(h('button',{class:'btn small',text:'Leistungsnachweise',onclick:function(){closePopup();mu15Manager(filter.value==='all'?null:filter.value,draw,isoFromDateObj(cursor));}}));controls.appendChild(h('button',{class:'btn small',text:'Stundenplanung',onclick:function(){closePopup();mu14OpenWeekly(filter.value==='all'?null:filter.value,draw);}}));controls.appendChild(h('button',{class:'btn small',text:'◷ Auto',title:'Zum aktuellen Unterricht',onclick:function(){closeModalByElement(body);ui.mu3Auto=true;mu3AutoCheck(true);}}));controls.appendChild(h('button',{class:'btn small',text:'⚙ Kalender',onclick:function(){closePopup();mu6Manage(draw,{classId:filter.value==='all'?null:filter.value});}}));body.appendChild(controls);body.appendChild(h('div',{class:'mu24-legend','aria-label':'Legende Leistungsnachweise'},[h('span',{class:'mu24-main',text:'Haupttermin'}),h('span',{class:'mu24-makeup',text:'-N Nachschreiben'}),h('span',{class:'mu24-replacement',text:'-E Ersatzleistung'})]));body.appendChild(gridWrap);
     function nav(title,shift){return h('div',{class:'cal-top mu6-nav'},[h('b',{text:title}),h('div',{class:'row'},[h('button',{class:'btn small',text:'←',onclick:function(){shift(-1);}}),h('button',{class:'btn small',text:'Heute',onclick:function(){cursor=new Date(todayISO()+'T12:00:00');month=new Date(cursor);month.setDate(1);draw();}}),h('button',{class:'btn small',text:'→',onclick:function(){shift(1);}})])]);}
     function closePopup(){if(popup)popup.remove();popup=null;if(anchor)anchor.setAttribute('aria-expanded','false');anchor=null;}
     function choose(iso,r){closePopup();closeModalByElement(body);mu3Open(r.c,iso,r.slot,false,false,false);}
     function position(){if(!popup||!anchor)return;var a=anchor.getBoundingClientRect(),v=window.visualViewport,w=v?v.width:window.innerWidth,ht=v?v.height:window.innerHeight,x0=v?v.offsetLeft:0,y0=v?v.offsetTop:0,pad=10;popup.style.width=Math.min(330,w-2*pad)+'px';popup.style.maxHeight=Math.max(80,ht-2*pad)+'px';var r=popup.getBoundingClientRect(),below=y0+ht-a.bottom-pad,above=a.top-y0-pad,x=a.left,y;if(below>=r.height)y=a.bottom+5;else if(above>=r.height)y=a.top-r.height-5;else if(x0+w-a.right-pad>=r.width){x=a.right+5;y=a.top;}else if(a.left-x0-pad>=r.width){x=a.left-r.width-5;y=a.top;}else y=below>=above?a.bottom+5:a.top-r.height-5;popup.style.left=Math.max(x0+pad,Math.min(x,x0+w-r.width-pad))+'px';popup.style.top=Math.max(y0+pad,Math.min(y,y0+ht-r.height-pad))+'px';}
     function openDay(iso,rows,cell){closePopup();if(!rows.length)return;if(rows.length===1){choose(iso,rows[0]);return;}anchor=cell;cell.setAttribute('aria-expanded','true');popup=h('div',{class:'mu4-plan-popover',role:'dialog','aria-label':'Unterricht auswählen'},[h('div',{class:'row',style:'justify-content:space-between'},[h('b',{text:mu3Date(iso)}),h('button',{class:'btn small',text:'×','aria-label':'Schließen',onclick:closePopup})])]);rows.forEach(function(r){var sl=r.slot,pt=periodTime(sl.period)||{};popup.appendChild(h('button',{class:'btn mu3-plan-choice',text:r.c.subject+' · '+r.c.name+' · '+sl.period+'. Std. · '+(sl.start||pt.start||'—')+'–'+(sl.end||pt.end||'—')+(isSlotExtra(sl)?' · Extra':''),onclick:function(){choose(iso,r);}}));});body.appendChild(popup);position();}
     function draw(){closePopup();clear(gridWrap);Array.from(modes.children).forEach(function(b){b.classList.toggle('primary',b.dataset.mode===view);b.setAttribute('aria-pressed',String(b.dataset.mode===view));});if(view==='week'){drawWeek();return;}gridWrap.appendChild(nav(monthNameDE(month),function(n){month.setMonth(month.getMonth()+n);cursor=new Date(month);draw();}));var grid=h('div',{class:'cal-grid mu4-cal-grid'});['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(function(d){grid.appendChild(h('div',{class:'cal-weekday',text:d}));});var first=dayOfDate(isoFromDateObj(month))-1;for(var i=0;i<first;i++)grid.appendChild(h('div',{class:'cal-day empty'}));var n=new Date(month.getFullYear(),month.getMonth()+1,0).getDate(),classes=filter.value==='all'?state.classes:[byId(state.classes,filter.value)].filter(Boolean);
-      for(var day=1;day<=n;day++){(function(d){var iso=isoFromDateObj(new Date(month.getFullYear(),month.getMonth(),d,12)),all=mu4PlanRows(iso,classes),rows=all.filter(mu3Eligible),cell=h('div',{class:'cal-day mu4-day '+(rows.length?'has-plan ':'')+(all.some(function(r){return !mu3Eligible(r);})?'has-canceled ':'')+(rows.some(function(r){return isSlotExtra(r.slot);})?'has-extra ':'')+(iso===date?'selected ':'')+(iso===todayISO()?'today':'')});var dayButton=h('button',{class:'mu4-day-open',type:'button','aria-label':mu3Date(iso)+' · '+rows.length+' Unterrichtsstunden','aria-expanded':'false',onclick:function(){cursor=new Date(iso+'T12:00:00');openDay(iso,rows,dayButton);}},[h('b',{class:'cal-num',text:String(d)}),h('span',{class:'tiny',text:rows.length?rows.length+' Std.':'—'})]);var events=mu6ForDay(iso,classes,null);if(dayOfDate(iso)>=6)cell.classList.add('mu6-weekend');if(events.length){cell.style.background=mu6Color(events[0]);cell.title=events.map(function(e){return e.name;}).join(' · ');dayButton.querySelector('.tiny').textContent=(rows.length?rows.length+' Std. · ':'')+events[0].kind;dayButton.onclick=function(){cursor=new Date(iso+'T12:00:00');if(rows.length)openDay(iso,rows,dayButton);else mu6Manage(draw,{date:iso,classId:filter.value==='all'?null:filter.value,category:mu7Category(events[0])});};}if(!rows.length&&!events.length)dayButton.classList.add('no-lessons');cell.appendChild(dayButton);var assessments=mu15Events(iso,classes,null);if(assessments.length){var ae=assessments[0];cell.appendChild(h('button',{class:'mu15-month-mark',text:assessments.length===1?mu15Label(ae.a):assessments.length+' LN',title:assessments.map(function(x){return x.a.title+' · '+x.c.name;}).join(' | '),style:'background:'+mu15Color(ae.a),onclick:function(e){e.stopPropagation();closePopup();mu15Manager(ae.c.id,draw,iso,ae.s.first,assessments.length===1?ae.a.id:null);}}));}cell.appendChild(h('button',{class:'mu4-day-add',type:'button',text:'+',title:'Hinzufügen','aria-label':'Hinzufügen · '+mu3Date(iso),onclick:function(e){e.stopPropagation();closePopup();cursor=new Date(iso+'T12:00:00');mu7AddMenu(iso,filter.value==='all'?null:filter.value,draw);}}));grid.appendChild(cell);})(day);}gridWrap.appendChild(grid);}
+      for(var day=1;day<=n;day++){(function(d){var iso=isoFromDateObj(new Date(month.getFullYear(),month.getMonth(),d,12)),all=mu4PlanRows(iso,classes),rows=all.filter(mu3Eligible),cell=h('div',{class:'cal-day mu4-day '+(rows.length?'has-plan ':'')+(all.some(function(r){return !mu3Eligible(r);})?'has-canceled ':'')+(rows.some(function(r){return isSlotExtra(r.slot);})?'has-extra ':'')+(iso===date?'selected ':'')+(iso===todayISO()?'today':'')});var dayButton=h('button',{class:'mu4-day-open',type:'button','aria-label':mu3Date(iso)+' · '+rows.length+' Unterrichtsstunden','aria-expanded':'false',onclick:function(){cursor=new Date(iso+'T12:00:00');openDay(iso,rows,dayButton);}},[h('b',{class:'cal-num',text:String(d)}),h('span',{class:'tiny',text:rows.length?rows.length+' Std.':'—'})]);var events=mu6ForDay(iso,classes,null);if(dayOfDate(iso)>=6)cell.classList.add('mu6-weekend');if(events.length){cell.style.background=mu6Color(events[0]);cell.title=events.map(function(e){return e.name;}).join(' · ');dayButton.querySelector('.tiny').textContent=(rows.length?rows.length+' Std. · ':'')+events[0].kind;dayButton.onclick=function(){cursor=new Date(iso+'T12:00:00');if(rows.length)openDay(iso,rows,dayButton);else mu6Manage(draw,{date:iso,classId:filter.value==='all'?null:filter.value,category:mu7Category(events[0])});};}if(!rows.length&&!events.length)dayButton.classList.add('no-lessons');cell.appendChild(dayButton);var marks=mu24MonthMarks(mu15Events(iso,classes,null),function(x){closePopup();cursor=new Date(iso+'T12:00:00');mu24EventDetails(x,draw);});if(marks)cell.appendChild(marks);cell.appendChild(h('button',{class:'mu4-day-add',type:'button',text:'+',title:'Hinzufügen','aria-label':'Hinzufügen · '+mu3Date(iso),onclick:function(e){e.stopPropagation();closePopup();cursor=new Date(iso+'T12:00:00');mu7AddMenu(iso,filter.value==='all'?null:filter.value,draw);}}));grid.appendChild(cell);})(day);}gridWrap.appendChild(grid);}
     function drawWeek(){
       var start=new Date(cursor);start.setDate(start.getDate()-((start.getDay()+6)%7));var days=Array.from({length:7},function(_,i){var d=new Date(start);d.setDate(d.getDate()+i);return isoFromDateObj(d);});
       function shift(n){cursor.setDate(cursor.getDate()+n);month=new Date(cursor);month.setDate(1);draw();}
@@ -4907,7 +4934,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
       var sc=h('div',{class:'mu5-week-scroll'}),grid=h('div',{class:'mu5-week-grid'}),periods=(state.periodTimes&&state.periodTimes.length?state.periodTimes:defaultPeriodTimes()).slice().sort(function(a,b){return Number(a.period)-Number(b.period);});
       var classes=filter.value==='all'?state.classes:[byId(state.classes,filter.value)].filter(Boolean),target=mu3AutoTarget();
       grid.appendChild(h('div',{class:'mu5-week-head',text:'Std.'}));days.forEach(function(d,i){grid.appendChild(h('div',{class:'mu5-week-head'+(d===todayISO()?' today':''),text:['Mo','Di','Mi','Do','Fr','Sa','So'][i]+' '+mu3Date(d).slice(0,6)}));});
-      periods.forEach(function(p){grid.appendChild(h('div',{class:'mu5-week-time'},[h('b',{text:p.period+'. Std.'}),h('small',{text:p.start+'–'+p.end})]));days.forEach(function(d){var rows=mu4PlanRows(d,classes).filter(function(r){return Number(r.slot.period)===Number(p.period);}),free=mu4PeriodFree(d,p),cell=h('div',{class:'mu5-week-cell'});rows.forEach(function(r){var sl=r.slot,can=!mu3Eligible(r),idx=state.classes.indexOf(r.c),colors=['#dbeafe','#dcfce7','#fef3c7','#f3e8ff','#ffe4e6','#cffafe'],actual=target&&target.c.id===r.c.id&&target.slot.id===sl.id&&target.date===d;var btn=h('button',{class:'mu5-week-event'+(can?' canceled':'')+(actual?' current':''),style:'background:'+colors[(idx<0?0:idx)%colors.length],disabled:can,onclick:function(){choose(d,r);}},[h('b',{text:r.c.name}),h('span',{text:r.c.subject}),h('small',{text:(sl.start||p.start)+'–'+(sl.end||p.end)+(can?' · Ausfall':isSlotExtra(sl)?' · Extra':'')})]);cell.appendChild(btn);});mu15Events(d,classes,p.period).forEach(function(x){cell.appendChild(h('button',{class:'mu5-week-event mu15-event',style:'background:'+mu15Color(x.a),onclick:function(){mu15Manager(x.c.id,draw,d,p.period,x.a.id);}},[h('b',{text:mu15Label(x.a)+' · '+x.c.name}),h('span',{text:x.a.title}),h('small',{text:x.s.mode+(x.s.first===0?' · ohne Stunde':'')})]));});mu6ForDay(d,classes,p.period).forEach(function(e){cell.appendChild(h('button',{class:'mu5-week-event',style:'background:'+mu6Color(e),text:e.name+(e.own?' · Aufsicht':''),onclick:function(){mu6Editor(e,draw);}}));});if(true){cell.appendChild(h('button',{class:'mu5-week-add',text:'+',title:'Hinzufügen',onclick:function(){cursor=new Date(d+'T12:00:00');mu7AddMenu(d,filter.value==='all'?null:filter.value,draw,p.period);}}));}if(!free&&!rows.length&&!mu6ForDay(d,classes,p.period).length)cell.appendChild(h('small',{class:'hint',text:'Belegt'}));grid.appendChild(cell);});});sc.appendChild(grid);gridWrap.appendChild(sc);
+      periods.forEach(function(p){grid.appendChild(h('div',{class:'mu5-week-time'},[h('b',{text:p.period+'. Std.'}),h('small',{text:p.start+'–'+p.end})]));days.forEach(function(d){var rows=mu4PlanRows(d,classes).filter(function(r){return Number(r.slot.period)===Number(p.period);}),free=mu4PeriodFree(d,p),cell=h('div',{class:'mu5-week-cell'});rows.forEach(function(r){var sl=r.slot,can=!mu3Eligible(r),idx=state.classes.indexOf(r.c),colors=['#dbeafe','#dcfce7','#fef3c7','#f3e8ff','#ffe4e6','#cffafe'],actual=target&&target.c.id===r.c.id&&target.slot.id===sl.id&&target.date===d;var btn=h('button',{class:'mu5-week-event'+(can?' canceled':'')+(actual?' current':''),style:'background:'+colors[(idx<0?0:idx)%colors.length],disabled:can,onclick:function(){choose(d,r);}},[h('b',{text:r.c.name}),h('span',{text:r.c.subject}),h('small',{text:(sl.start||p.start)+'–'+(sl.end||p.end)+(can?' · Ausfall':isSlotExtra(sl)?' · Extra':'')})]);cell.appendChild(btn);});mu24SortEvents(mu15Events(d,classes,p.period)).forEach(function(x){cell.appendChild(mu24WeekEvent(x,function(ev){closePopup();cursor=new Date(d+'T12:00:00');mu24EventDetails(ev,draw);}));});mu6ForDay(d,classes,p.period).forEach(function(e){cell.appendChild(h('button',{class:'mu5-week-event',style:'background:'+mu6Color(e),text:e.name+(e.own?' · Aufsicht':''),onclick:function(){mu6Editor(e,draw);}}));});if(true){cell.appendChild(h('button',{class:'mu5-week-add',text:'+',title:'Hinzufügen',onclick:function(){cursor=new Date(d+'T12:00:00');mu7AddMenu(d,filter.value==='all'?null:filter.value,draw,p.period);}}));}if(!free&&!rows.length&&!mu6ForDay(d,classes,p.period).length)cell.appendChild(h('small',{class:'hint',text:'Belegt'}));grid.appendChild(cell);});});sc.appendChild(grid);gridWrap.appendChild(sc);
     }
     body.addEventListener('click',function(e){if(popup&&!popup.contains(e.target)&&!(anchor&&anchor.contains(e.target)))closePopup();});body.addEventListener('keydown',function(e){if(e.key==='Escape')closePopup();});draw();showModalCancelOnly('Plan · Unterrichtskalender',body);var modal=body.closest('.modal');modal.classList.add('calendar-modal','mu6-calendar');var foot=modal.querySelector('.modal-foot');if(foot)foot.remove();modal.addEventListener('scroll',closePopup,{passive:true});
   }
@@ -5140,6 +5167,49 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
   function mu15Events(date,classes,period){var out=[];classes.forEach(function(c){mu15Records(c).forEach(function(a){mu15Sessions(c,a).forEach(function(s){if(s.date===date&&(period==null||Number(s.first)===0&&Number(period)===1||Number(s.first)<=Number(period)&&Number(period)<=Number(s.last)))out.push({c:c,a:a,s:s});});});});return out;}
   function mu15Label(a){return a.kind==='Klassenarbeit'?'KA':a.kind==='Lernkontrolle'?'LK':a.kind==='Projekt'?'Projekt':a.kind==='Test'?'Test':a.kind;}
   function mu15Color(a){return a.kind==='Projekt'?'#ede9fe':a.kind==='Klassenarbeit'||a.kind==='Lernkontrolle'?'#fee2e2':'#fef3c7';}
+  function mu24CalendarTone(s){
+    return s.mode==='Nachschreibetermin'?'mu24-makeup':s.mode==='Ersatzleistung'?'mu24-replacement':'mu24-main';
+  }
+  function mu24ParticipantIds(s){
+    return Array.from(new Set(Array.isArray(s.students)?s.students:[]));
+  }
+  function mu24CalendarLabel(a,s){
+    var base=a.kind==='Projekt'?'P':a.kind==='Praktische Arbeit'?'PA':a.kind==='Praktische Prüfung'?'PP':a.kind==='Mündliche Überprüfung'?'MÜ':a.kind==='Sonstige Leistung'?'SL':mu15Label(a);
+    var suffix=s.mode==='Nachschreibetermin'?'-N':s.mode==='Ersatzleistung'?'-E':'';
+    return base+suffix+(suffix?' ('+mu24ParticipantIds(s).length+')':'');
+  }
+  function mu24SessionPeriod(s){
+    var f=Number(s.first)||0,l=Number(s.last)||f;if(!f)return 'ohne Stunde';
+    return f+(l!==f?'–'+l:'')+'. Std.';
+  }
+  function mu24SortEvents(events){
+    var rank={Haupttermin:0,Nachschreibetermin:1,Ersatzleistung:2};
+    return events.slice().sort(function(x,y){return (+x.s.first||0)-(+y.s.first||0)||(rank[x.s.mode]??3)-(rank[y.s.mode]??3)||String(x.c.name||'').localeCompare(String(y.c.name||''))||String(x.a.title||'').localeCompare(String(y.a.title||''))||String(x.s.id).localeCompare(String(y.s.id));});
+  }
+  function mu24CalendarTitle(x){
+    return x.a.title+' · '+x.c.subject+' '+x.c.name+' · '+x.s.mode+' · '+mu3Date(x.s.date)+' · '+mu24SessionPeriod(x.s)+' · '+mu24ParticipantIds(x.s).length+' Schüler:innen';
+  }
+  function mu24MonthMarks(events,open){
+    if(!events.length)return null;
+    var box=h('div',{class:'mu24-month-marks','aria-label':'Leistungsnachweise'});
+    mu24SortEvents(events).forEach(function(x){box.appendChild(h('button',{type:'button',class:'mu15-month-mark '+mu24CalendarTone(x.s),text:mu24CalendarLabel(x.a,x.s),title:mu24CalendarTitle(x),'aria-label':mu24CalendarTitle(x),onclick:function(e){e.stopPropagation();open(x);}}));});
+    return box;
+  }
+  function mu24WeekEvent(x,open){
+    return h('button',{type:'button',class:'mu5-week-event mu15-event '+mu24CalendarTone(x.s),title:mu24CalendarTitle(x),'aria-label':mu24CalendarTitle(x),onclick:function(e){e.stopPropagation();open(x);}},[h('b',{text:mu24CalendarLabel(x.a,x.s)+' · '+x.c.name}),h('span',{text:x.a.title}),h('small',{text:x.s.mode+(Number(x.s.first)===0?' · ohne Stunde':'')})]);
+  }
+  function mu24EventDetails(x,done){
+    var c=x.c,a=x.a,s=x.s,stage=byId(a.stages||[],s.stageId),ids=mu24ParticipantIds(s),body=h('div',{class:'mu24-appointment'}),back;
+    var f=Number(s.first)||0,l=Number(s.last)||f,pt1=periodTime(f),pt2=periodTime(l),clock=pt1&&pt2&&pt1.start&&pt2.end?' · '+pt1.start+'–'+pt2.end:'';
+    body.appendChild(h('div',{class:'row'},[h('span',{class:'badge '+mu24CalendarTone(s),text:mu24CalendarLabel(a,s)}),h('b',{text:s.mode})]));
+    body.appendChild(h('h3',{text:a.title}));body.appendChild(h('div',{text:c.subject+' · '+c.name}));body.appendChild(h('div',{class:'hint',text:mu3Date(s.date)+' · '+mu24SessionPeriod(s)+clock+(stage&&a.stages.length>1?' · '+stage.title:'')}));
+    body.appendChild(h('b',{text:'Teilnehmende · '+ids.length}));var list=h('ul',{class:'mu24-participants'});
+    ids.forEach(function(id){var st=getStudent(c,id);list.appendChild(h('li',{text:st?st.name:'Ehemalige Person'}));});if(!ids.length)body.appendChild(h('p',{class:'hint',text:'Keine Teilnehmenden zugeteilt.'}));else body.appendChild(list);
+    var actions=h('div',{class:'row'},[h('button',{class:'btn primary',text:'Leistungsnachweis öffnen',onclick:function(){back.remove();mu15Manager(c.id,done,s.date,s.first,a.id);}})]);
+    if(!s.legacy)actions.appendChild(h('button',{class:'btn',text:'Termin ändern',onclick:function(){back.remove();mu15SessionEditor(c,a,s,done||renderKeepScroll);}}));
+    for(var p=f;p<=Math.max(f,l);p++){(function(n){actions.appendChild(h('button',{class:'btn small',text:n?n+'. Std. öffnen':'Freie Stunde öffnen',onclick:function(){mu16OpenSession(c,a,s,n);}}));})(p);}
+    body.appendChild(actions);back=mu15Modal('Leistungsnachweis · Termin',body);return back;
+  }
   function mu15Modal(title,body){var b=showModalCancelOnly(title,body);b.querySelector('.modal').classList.add('mu15-modal');return b;}
   function mu15Input(type,value,attrs){return h('input',Object.assign({class:'input',type:type,value:value==null?'':value},attrs||{}));}
   function mu15StatusSave(c,a,stage,sid,r){
@@ -5174,17 +5244,25 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
   }
   function mu21TermPicker(c,initialDate,initialFirst,initialLast,isMain,changed){
     var box=h('div',{class:'mu21-picker'}),dates=muSelect([''].concat(mu21MainDates(c)),''),free=mu15Input('date',initialDate),first=muSelect([''],''),last=muSelect([''],''),hint=h('div',{class:'hint'}),main=!!isMain;
-    var dField=muField('Geplanter Unterrichtstag',dates),fField=muField('Datum (individueller Termin)',free);
+    var dField=muField('Geplanter Unterrichtstag',dates),fField=muField('Datum (individueller Termin)',free),suggest=h('div',{class:'mu23-slot-suggestions'}),locked=false;
     Array.from(dates.options).forEach(function(o){o.textContent=o.value?mu3Date(o.value):'Unterrichtstag auswählen';});dates.value=Array.from(dates.options).some(function(o){return o.value===initialDate;})?initialDate:'';
     function date(){return main?dates.value:free.value;}
-    function label(p){var sl=main?mu21MainSlots(c,date()).find(function(s){return +s.period===p;}):null,pt=sl||periodTime(p)||{};return p+'. Std.'+(pt.start&&pt.end?' · '+pt.start+'–'+pt.end:'');}
-    function opts(el,ps,chosen,blank){clear(el);el.appendChild(h('option',{value:'',text:blank}));ps.forEach(function(p){el.appendChild(h('option',{value:String(p),text:label(p)}));});el.value=ps.includes(+chosen)?String(chosen):'';}
-    function ends(selected){var ps=mu21Periods(c,date(),main),p=+first.value,valid=[];if(p)for(var n=p;ps.includes(n);n++)valid.push(n);opts(last,valid,valid.includes(+selected)?selected:p,'Bis Stunde auswählen');}
+    function label(p,mark){var sl=mu21MainSlots(c,date()).find(function(s){return +s.period===p;}),pt=sl||periodTime(p)||{};return p+'. Std.'+(pt.start&&pt.end?' · '+pt.start+'–'+pt.end:'')+(!main&&mark&&sl?' · ✓ Unterricht':'');}
+    function opts(el,ps,chosen,blank){clear(el);el.appendChild(h('option',{value:'',text:blank}));ps.forEach(function(p){el.appendChild(h('option',{value:String(p),text:label(p,true)}));});el.value=ps.includes(+chosen)?String(chosen):'';}
+    function showSuggestions(){
+      var planned=mu23PlannedPeriods(c,date()),available=mu21Periods(c,date(),false);planned=planned.filter(function(p){return available.includes(p);});suggest.hidden=main||!date()||!planned.length;clear(suggest);
+      [first,last].forEach(function(el){el.classList.toggle('mu23-planned-select',!main&&planned.includes(+el.value));});
+      if(suggest.hidden)return;
+      suggest.appendChild(h('b',{text:'Unterricht laut Stundenplan'}));var row=h('div',{class:'row'});
+      planned.forEach(function(p){var active=+first.value===p&&+last.value===p;row.appendChild(h('button',{type:'button',class:'btn small'+(active?' active':''),disabled:locked,'aria-pressed':String(active),text:'✓ '+label(p,false),title:'Diese Unterrichtsstunde als Nachtermin wählen',onclick:function(){if(locked)return;first.value=String(p);ends(p);notify();}}));});
+      suggest.appendChild(row);suggest.appendChild(h('div',{class:'hint',text:'Grün: regulärer Unterricht dieser Klasse. Andere Stunden sind weiterhin möglich.'}));
+    }
+    function ends(selected){var ps=mu21Periods(c,date(),main),p=+first.value,valid=[];if(p)for(var n=p;ps.includes(n);n++)valid.push(n);opts(last,valid,valid.includes(+selected)?selected:p,'Bis Stunde auswählen');showSuggestions();}
     function draw(f,l){dField.hidden=!main;fField.hidden=main;var ps=mu21Periods(c,date(),main);opts(first,ps,ps.includes(+f)?f:main&&ps.length===1?ps[0]:'','Stunde auswählen');ends(l);hint.textContent=main?(ps.length?'Einzelstunde oder mehrere aufeinanderfolgende geplante Stunden wählen.':'Kein verfügbarer geplanter Unterrichtstag ausgewählt.'):'Auch außerhalb des Fachunterrichts möglich. Andere Klassen bleiben unverändert.';}
     function notify(){if(changed)changed();}
-    dates.onchange=free.onchange=function(){draw('','');notify();};first.onchange=function(){ends('');notify();};last.onchange=notify;
-    [dField,fField,h('div',{class:'row'},[muField('Von Stunde',first),muField('Bis Stunde',last)]),hint].forEach(function(x){box.appendChild(x);});draw(initialFirst,initialLast);
-    return {box:box,date:date,first:first,last:last,valid:function(){return mu14ValidDate(date())&&mu21RangeValid(c,date(),main,+first.value,+last.value);},mode:function(v){var d=date();main=!!v;if(main)dates.value=Array.from(dates.options).some(function(o){return o.value===d;})?d:'';else if(d)free.value=d;draw('','');},disable:function(){[dates,free,first,last].forEach(function(x){x.disabled=true;});}};
+    dates.onchange=free.onchange=function(){draw('','');notify();};first.onchange=function(){ends('');notify();};last.onchange=function(){showSuggestions();notify();};
+    [dField,fField,suggest,h('div',{class:'row'},[muField('Von Stunde',first),muField('Bis Stunde',last)]),hint].forEach(function(x){box.appendChild(x);});draw(initialFirst,initialLast);
+    return {box:box,date:date,first:first,last:last,valid:function(){return mu14ValidDate(date())&&mu21RangeValid(c,date(),main,+first.value,+last.value);},mode:function(v){var d=date();main=!!v;if(main)dates.value=Array.from(dates.options).some(function(o){return o.value===d;})?d:'';else if(d)free.value=d;draw('','');},disable:function(){locked=true;[dates,free,first,last].forEach(function(x){x.disabled=true;});showSuggestions();}};
   }
   function mu15Create(c,date,period,done){
     var body=h('div'),title=mu15Input('text','',{placeholder:'Bezeichnung'}),kind=muSelect(MU15_KINDS,'Klassenarbeit'),picker=mu21TermPicker(c,date,period,period,true),area=muSelect(['MN','SN'],'SN'),weight=mu15Input('number',1,{min:0,max:20,step:0.1}),topic=mu15Input('text',effectiveTopicForDate(c,date)||''),criteria=h('textarea',{placeholder:'Aufgaben, Kriterien, Hinweise zur Bewertung'}),stages=h('div'),draft=[],err=h('p',{class:'hint',role:'alert',style:'color:#b91c1c'}),back=mu15Modal('Leistungsnachweis anlegen',body);
@@ -5196,6 +5274,32 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
       var ss=kind.value==='Projekt'?draft.map(function(x){return {id:uid('phase'),title:x.n.value.trim(),share:Number(x.w.value),area:x.a.value};}):[{id:'main',title:'Leistung',share:100,area:area.value}];if(!ss.length||ss.some(function(s){return !s.title||!Number.isFinite(s.share)||s.share<0||s.share>100;})||Math.abs(ss.reduce(function(n,s){return n+s.share;},0)-100)>0.001){err.textContent='Projektphasen müssen benannt sein und zusammen 100 % ergeben.';return;}
       var a={id:uid('leistung'),title:title.value.trim(),kind:kind.value,area:area.value,weight:+weight.value,date:d,topic:topic.value.trim(),criteria:criteria.value.trim(),scale:clone((state.gradeScales[0]&&state.gradeScales[0].steps)||[]),roster:studentsForDate(c,d).map(function(s){return s.id;}),stages:ss,sessions:[],results:{}};a.sessions.push({id:uid('termin'),date:d,first:+picker.first.value,last:+picker.last.value,mode:'Haupttermin',stageId:ss[0].id,students:a.roster.slice()});mu15Persist(c,a);back.remove();done(a.id);}}));
   }
+  function mu23PlannedPeriods(c,date){
+    return Array.from(new Set(mu21MainSlots(c,date).map(function(s){return +s.period;}))).sort(function(a,b){return a-b;});
+  }
+  function mu23TodayLesson(c){
+    var d=todayISO(),now=mu3TimeMinutes(nowTime());
+    return getLessonsForClass(c).filter(function(l){var at=mu3LessonOrder(l);return l.date===d&&String(l.scheduleId||'').indexOf('assessment-slot:')!==0&&!mu3Canceled(c,l)&&(at==null||now==null||at<=now);}).sort(function(a,b){return mu3LessonSort(b,a);})[0]||null;
+  }
+  function mu23TodayAbsent(c,sid){
+    var l=mu23TodayLesson(c);return !!(l&&isStudentAbsent(l,sid));
+  }
+  function mu23CanChoose(c,sid,mode,old){
+    return mode!=='Nachschreibetermin'||!!(old&&(old.students||[]).includes(sid))||!mu23TodayAbsent(c,sid);
+  }
+  function mu23EntriesForStudent(c,l,sid){
+    var entries=[];
+    mu15Records(c).forEach(function(a){if(a.date>l.date||!(a.roster||[]).includes(sid))return;(a.stages||[]).forEach(function(stage){var r=mu15Display(c,a,stage,sid);if((!r.date||r.date<=l.date)&&mu20Eligible(c,a,stage,sid,todayISO(),'Nachschreibetermin',null))entries.push({a:a,stage:stage,title:a.title+(a.stages.length>1?' / '+stage.title:'')});});});
+    return entries;
+  }
+  function mu23OpenStudent(c,l,sid){
+    if(mu23TodayAbsent(c,sid)){showToast('Schüler:in ist heute abwesend. Nachtermin erst bei Anwesenheit vereinbaren.');return;}
+    var entries=mu23EntriesForStudent(c,l,sid);if(!entries.length){showToast('Kein offener Nachtermin.');return;}
+    function open(x){mu15SessionEditor(c,x.a,null,function(){renderKeepScroll();},x.stage.id,[sid]);}
+    if(entries.length===1){open(entries[0]);return;}
+    var body=h('div'),dialog;body.appendChild(h('p',{class:'hint',text:'Offene Leistung für '+((getStudent(c,sid)||{}).name||'Schüler:in')+' auswählen.'}));
+    entries.forEach(function(x){body.appendChild(h('div',{class:'row',style:'margin:8px 0'},[h('div',{class:'grow'},[h('b',{text:x.title}),h('div',{class:'hint',text:mu3Date(x.a.date)+' · '+x.a.kind})]),h('button',{class:'btn small primary',text:'Termin planen',onclick:function(){dialog.remove();open(x);}})]));});dialog=mu15Modal('Nachtermin planen',body);
+  }
   function mu22MissingAppointments(c,a,stage,sid){
     return mu15Sessions(c,a).filter(function(s){return s.stageId===stage.id&&s.mode==='Nachschreibetermin'&&s.date<=todayISO()&&s.students.includes(sid)&&mu20SessionAbsent(c,s,sid);}).sort(function(x,y){return y.date.localeCompare(x.date)||Number(y.first||0)-Number(x.first||0);});
   }
@@ -5205,7 +5309,9 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
       var map=new Map();mu15Records(c).forEach(function(a){if(a.date>l.date)return;(a.stages||[]).forEach(function(stage){(a.roster||[]).forEach(function(id){var r=mu15Display(c,a,stage,id);if((!r.date||r.date<=l.date)&&mu20Eligible(c,a,stage,id,todayISO(),'Nachschreibetermin',null)){if(!map.has(id))map.set(id,[]);map.get(id).push(a.title+(a.stages.length>1?' / '+stage.title:''));}});});});mu22ReminderCache={lessonId:l.id,map:map};
     }
     var titles=mu22ReminderCache.map.get(sid)||[];if(!titles.length)return;
-    var absent=isStudentAbsent(l,sid);el.classList.add(absent?'mu22-reminder':'mu22-ready');el.appendChild(h('span',{class:'mu22-marker',text:'N!',title:'Nachtermin erforderlich: '+titles.join(', ')+(absent?' · abwesend':' · anwesend – Termin vereinbaren')}));
+    var absent=isStudentAbsent(l,sid),todayAbsent=mu23TodayAbsent(c,sid);el.classList.add(absent?'mu22-reminder':'mu22-ready');
+    var title='Nachtermin: '+titles.join(', ')+(todayAbsent?' · heute abwesend':' · Termin planen');
+    el.appendChild(h('button',{type:'button',class:'mu22-marker mu23-n-button',text:'N!',title:title,'aria-label':title,'aria-disabled':String(todayAbsent),onclick:function(e){e.stopPropagation();mu23OpenStudent(c,l,sid);}}));
     el.setAttribute('title','Nachtermin erforderlich: '+titles.join(', '));
   }
   function mu22MissedRecord(s,sid){return s.participation&&s.participation[sid]||null;}
@@ -5329,14 +5435,19 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
       var selected=reset?new Set():checks.length?new Set(checks.filter(function(q){return q.x.checked;}).map(function(q){return q.id;})):initial;
       clear(roster);checks=[];var stg=byId(a.stages,stage.value);
       var eligible=mu15Roster(c,a).filter(function(st){return used?initial.has(st.id):mu20Eligible(c,a,stg,st.id,picker.date(),mode.value,old)&&(mode.value!=='Haupttermin'||!mu15Sessions(c,a).some(function(t){return t.mode==='Haupttermin'&&t.stageId===stg.id&&(!old||t.id!==old.id)&&t.students.includes(st.id);}));});
-      rosterHint.textContent=mode.value==='Nachschreibetermin'?'Nur fehlende oder ausdrücklich nicht erbrachte Leistungen ohne anderen offenen Nachtermin. Offen allein bedeutet nicht, dass die Arbeit fehlt.':'Teilnehmende der gewählten Leistung am Termin.';
+      rosterHint.textContent=mode.value==='Nachschreibetermin'?'Nur offene Nachschreibefälle. Heute ('+mu3Date(todayISO())+') als abwesend erfasste Schüler:innen können nicht neu ausgewählt werden. Bestehende Zuteilungen bleiben erhalten.':'Teilnehmende der gewählten Leistung am Termin.';
       if(!eligible.length)roster.appendChild(h('p',{class:'notice',text:'Keine passenden Schüler:innen.'}));
-      eligible.forEach(function(st){var x=h('input',{type:'checkbox',disabled:used});x.checked=selected.has(st.id);checks.push({id:st.id,x:x});roster.appendChild(h('label',{class:'row'},[x,st.name]));});
+      eligible.forEach(function(st){
+        var unavailable=!used&&!mu23CanChoose(c,st.id,mode.value,old),x=h('input',{type:'checkbox',disabled:!!used||unavailable});
+        x.checked=!unavailable&&selected.has(st.id);checks.push({id:st.id,x:x});
+        roster.appendChild(h('label',{class:'row'+(unavailable?' mu23-unavailable':'')},[x,h('div',{},[h('span',{text:st.name}),unavailable?h('span',{class:'hint',text:'Heute abwesend'}):null])]));
+      });
     }
     stage.onchange=function(){drawRoster(true);};mode.onchange=function(){picker.mode(mode.value==='Haupttermin');drawRoster(true);};
     if(used){stage.disabled=mode.disabled=true;picker.disable();}
-    [muField('Projektphase / Leistung',stage),muField('Terminart',mode),picker.box,rosterHint,h('button',{class:'btn small',text:'Alle angezeigten auswählen',disabled:used,onclick:function(){checks.forEach(function(q){q.x.checked=true;});}}),roster,err].forEach(function(x){body.appendChild(x);});drawRoster(false);
+    [muField('Projektphase / Leistung',stage),muField('Terminart',mode),picker.box,rosterHint,h('button',{class:'btn small',text:'Alle angezeigten auswählen',disabled:used,onclick:function(){checks.forEach(function(q){if(!q.x.disabled)q.x.checked=true;});}}),roster,err].forEach(function(x){body.appendChild(x);});drawRoster(false);
     body.appendChild(h('button',{class:'btn primary',text:'Termin speichern',disabled:used,onclick:function(){var ids=checks.filter(function(x){return x.x.checked;}).map(function(x){return x.id;}),b=mu3SchoolBounds(c),d=picker.date(),f=+picker.first.value,l=+picker.last.value;if(!picker.valid()||d<a.date||(b.end&&d>b.end)||!ids.length||ids.some(function(id){return !mu20Eligible(c,a,byId(a.stages,stage.value),id,d,mode.value,old);})){err.textContent='Datum, Stunden und berechtigte Teilnehmende prüfen.';return;}
+      if(ids.some(function(id){return !mu23CanChoose(c,id,mode.value,old);})){err.textContent='Heute abwesende Schüler:innen können nicht neu einem Nachtermin zugeteilt werden.';drawRoster(false);return;}
       if(mode.value==='Nachschreibetermin'&&ids.some(function(id){return mu22MissingAppointments(c,a,byId(a.stages,stage.value),id).some(function(ap){return (!old||ap.id!==old.id)&&(d<ap.date||d===ap.date&&f<=+ap.last);});})){err.textContent='Neuer Nachtermin muss nach dem versäumten Termin liegen.';return;}
       var blocked=Array.from({length:l-f+1},function(_,i){return f+i;}).some(function(p){return mu6Blocked(d,p,c.id);});if(blocked){err.textContent='Der Schulkalender blockiert diesen Termin. Bitte einen anderen Termin wählen.';return;}
       if(f&&Array.from({length:l-f+1},function(_,i){return periodTime(f+i);}).filter(Boolean).some(function(pt){return mu14Conflict(c,d,pt).length;})&&!confirm('Andere Klasse hat zu diesem Zeitpunkt Unterricht. Termin trotzdem vormerken?'))return;
