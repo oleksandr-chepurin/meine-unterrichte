@@ -1518,6 +1518,15 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
 .mu21-list h2{margin:0;font-size:20px}.mu21-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}.mu21-row .grow{min-width:150px}.mu21-row .grade-tools{display:flex;gap:4px;flex-wrap:wrap}.mu21-row .grade-btn{min-width:38px;min-height:38px}.mu21-row .btn{min-height:38px}
 .mu21-pending{border:1px solid #f59e0b;background:#fffbeb;color:#92400e;padding:10px;border-radius:10px;display:grid;gap:6px}.mu21-pending .row{flex-wrap:wrap}.mu21-picker{display:grid;gap:8px}.mu21-picker .row{flex-wrap:wrap}.mu21-picker select{min-width:0;width:100%}.mu21-picker .mu3-field{flex:1;min-width:120px}.mu21-status{font-size:13px;color:#475569}
 </style>
+<style>
+/* v1.4.c4: appointment-specific attendance, evidence and visible reminders */
+.desk.mu22-reminder,.seat-panel.mu22-reminder{outline:2px dashed #d97706!important;outline-offset:1px!important}
+.desk.mu22-ready,.seat-panel.mu22-ready{outline:3px solid #d97706!important;outline-offset:2px!important}
+.seat-panel.mu22-reminder,.seat-panel.mu22-ready{position:relative;}
+.mu22-marker{position:absolute;z-index:5;right:2px;top:2px;font:700 10px/1.1 Arial,sans-serif;background:#fef3c7;color:#92400e;border:1px solid #d97706;border-radius:4px;padding:2px 3px;pointer-events:none}
+.mu22-missed{padding:10px;border:1px solid #f59e0b;background:#fffbeb;border-radius:10px;display:grid;gap:6px}
+.mu22-missed .row{flex-wrap:wrap}.mu22-missed .btn{min-height:36px}
+</style>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -1526,7 +1535,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
 <script>
 (function(){
   'use strict';
-  var VERSION = 'v.1.4.c3 Beta';
+  var VERSION = 'v.1.4.c4 Beta';
   var STORAGE_KEY = 'meine-unterrichte-v1-0-a-beta';
   var appEl = document.getElementById('app');
   var toastEl = document.getElementById('toast');
@@ -2075,7 +2084,9 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     // Benutzer-Scroll nach dem Laden wieder nach oben zurückgesetzt.
     hardResetNormalScroll();
   }
+  var mu22ReminderCache=null;
   function render(){
+    mu22ReminderCache=null;
     if(typeof mu3ZoneCache!=='undefined'&&mu3ZoneCache)mu3ZoneCache.clear();
     var scrollState = captureScrollState();
     var prevView = lastRenderedView;
@@ -2285,7 +2296,8 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     var relevant=mu15Events(lesson.date,[c],null).filter(function(x){return mu16Match(x.s,lesson.date,lesson.period);});if(relevant.length)head.appendChild(h('button',{class:'btn small',text:'Leistungsnachweis',onclick:function(){mu15Manager(c.id,null,lesson.date,lesson.period,relevant[0].a.id);}}));
     var followUps=mu15Events(lesson.date,state.classes,null).filter(function(x){return x.s.mode!=='Haupttermin'&&(x.c.id===c.id||mu16Match(x.s,lesson.date,lesson.period));});
     var outstanding=[];mu15Records(c).forEach(function(a){(a.stages||[]).forEach(function(stage){var ids=mu15Roster(c,a).filter(function(st){return mu20Eligible(c,a,stage,st.id,todayISO(),'Nachschreibetermin',null);}).map(function(st){return st.id;});if(ids.length)outstanding.push({a:a,stage:stage,ids:ids});});});var openCount=outstanding.reduce(function(n,x){return n+x.ids.length;},0);
-    if(followUps.length||openCount)head.appendChild(h('button',{class:'btn small',text:'Nachtermine ('+(openCount?openCount+' offen':'')+(openCount&&followUps.length?' · ':'')+(followUps.length?followUps.length+' Termin'+(followUps.length===1?'':'e'):'')+')',onclick:function(){var body=h('div'),dialog;outstanding.forEach(function(x){body.appendChild(h('h3',{text:x.a.title+(x.a.stages.length>1?' · '+x.stage.title:'')}));var card=mu21Pending(c,x.a,x.stage,function(){if(dialog)dialog.remove();renderKeepScroll();});if(card)body.appendChild(card);});if(followUps.length)body.appendChild(h('h3',{text:'Termine am '+mu3Date(lesson.date)}));followUps.forEach(function(x){var st=byId(x.a.stages,x.s.stageId);body.appendChild(h('div',{class:'row mu15-session'},[h('div',{class:'grow'},[h('b',{text:x.a.title+' · '+x.c.subject+' '+x.c.name}),h('div',{class:'hint',text:x.s.mode+' · '+x.s.first+(x.s.last!==x.s.first?'–'+x.s.last:'')+'. Std. · '+x.s.students.map(function(id){return (getStudent(x.c,id)||{}).name||'—';}).join(', ')})]),h('button',{class:'btn small primary',text:'Öffnen',onclick:function(){mu16OpenSession(x.c,x.a,x.s,x.s.first);}})]));});dialog=mu15Modal('Nachtermine · '+mu3Date(lesson.date),body);}}));
+    var attOpen=[];mu15Records(c).forEach(function(a){(a.stages||[]).forEach(function(stage){(a.roster||[]).forEach(function(sid){if(mu20Eligible(c,a,stage,sid,todayISO(),'Nachschreibetermin',null))return;mu22MissingAppointments(c,a,stage,sid).forEach(function(s){var ev=mu22MissedRecord(s,sid);if(!ev||!['verified','notProvided'].includes(ev.attest))attOpen.push({a:a,stage:stage,s:s,sid:sid});});});});});
+    if(followUps.length||openCount||attOpen.length)head.appendChild(h('button',{class:'btn small',text:'Nachtermine ('+[openCount?openCount+' offen':'',followUps.length?followUps.length+' Termin'+(followUps.length===1?'':'e'):'',attOpen.length?attOpen.length+' Attest offen':''].filter(Boolean).join(' · ')+')',onclick:function(){var body=h('div'),dialog;outstanding.forEach(function(x){body.appendChild(h('h3',{text:x.a.title+(x.a.stages.length>1?' · '+x.stage.title:'')}));var card=mu21Pending(c,x.a,x.stage,function(){if(dialog)dialog.remove();renderKeepScroll();});if(card)body.appendChild(card);});if(attOpen.length){body.appendChild(h('h3',{text:'Ärztlicher Nachweis ausstehend'}));attOpen.forEach(function(x){body.appendChild(h('div',{class:'hint',text:x.a.title+' · '+x.stage.title}));body.appendChild(mu22AttestControls(c,x.a,x.stage,x.s,x.sid,function(){if(dialog)dialog.remove();renderKeepScroll();}));});}if(followUps.length)body.appendChild(h('h3',{text:'Termine am '+mu3Date(lesson.date)}));followUps.forEach(function(x){var st=byId(x.a.stages,x.s.stageId);body.appendChild(h('div',{class:'row mu15-session'},[h('div',{class:'grow'},[h('b',{text:x.a.title+' · '+x.c.subject+' '+x.c.name}),h('div',{class:'hint',text:x.s.mode+' · '+x.s.first+(x.s.last!==x.s.first?'–'+x.s.last:'')+'. Std. · '+x.s.students.map(function(id){return (getStudent(x.c,id)||{}).name||'—';}).join(', ')})]),h('button',{class:'btn small primary',text:'Öffnen',onclick:function(){mu16OpenSession(x.c,x.a,x.s,x.s.first);}})]));});dialog=mu15Modal('Nachtermine · '+mu3Date(lesson.date),body);}}));
     head.appendChild(h('span',{class:'badge green topic-chip',title:'Thema automatisch nach Datum',text:headTopic}));
     var roomSel=h('select',{title:'Raum wechseln'}); var roomIds=c.roomIds&&c.roomIds.length?c.roomIds.slice():state.rooms.map(function(r){return r.id;}); state.rooms.forEach(function(r){ if(roomIds.indexOf(r.id)>=0 || r.id===lesson.roomId) roomSel.appendChild(h('option',{value:r.id,text:r.name})); }); roomSel.value=lesson.roomId||c.defaultRoomId; roomSel.addEventListener('change',function(){ lesson.roomId=this.value; if(c.roomIds.indexOf(this.value)<0) c.roomIds.push(this.value); if(!c.seating[this.value]) c.seating[this.value]={}; save(); render(); }); head.appendChild(roomSel);
     var mode=h('select',{title:'Modus / Unterrichtsaktionen'});
@@ -2762,7 +2774,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
       return desk;
     }
     applyActivityStateClass(desk,lesson,students,block);
-    if(st) applyEvaluationZones(desk,c,lesson,block,st.id);
+    if(st){applyEvaluationZones(desk,c,lesson,block,st.id);mu22MarkDesk(desk,c,lesson,st.id);}
     desk.appendChild(h('div',{class:'desk-name',text:st?st.name:'Tisch '+(d0.label||'')}));
     if(ui.mode==='sitzordnung') desk.appendChild(h('div',{class:'desk-sub',text:deskSubtitle(c,lesson,st,block)}));
     if(ui.mode==='sitzordnung') renderDeskSeating(desk,c,room,d0,st);
@@ -2903,7 +2915,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
         }
         openOrToggleStudent(s.id); renderKeepScroll();
       }});
-      applyEvaluationZones(panel,c,lesson,block,s.id);
+      applyEvaluationZones(panel,c,lesson,block,s.id);mu22MarkDesk(panel,c,lesson,s.id);
       panel.appendChild(h('div',{class:'seat-name',text:s.name}));
       if(groupWorkPreparing(c)){
         var gr=groupForStudentGW(c,s.id); if(gr){ panel.classList.add('group-prep-assigned'); panel.appendChild(h('span',{class:'group-badge-mini',text:groupLabelGW(gr.group,gr.index-1)})); }
@@ -5064,8 +5076,8 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     if(r&&r.status==='Bewertet')return {status:r.status,grade:r.grade,date:r.date,mode:r.mode};
     if(g){var old=mu15Legacy(c,a);return {status:'Bewertet',grade:g,date:old.l.date,mode:'Haupttermin',legacy:true};}
     if(r&&['Abgegeben','Nicht zu bewerten'].includes(r.status))return r;
-    var appointments=mu15Sessions(c,a).filter(function(s){return s.stageId===stage.id&&s.students.includes(sid)&&s.mode!=='Haupttermin';}).sort(function(x,y){return y.date.localeCompare(x.date);});
-    if(appointments.length&&(!r||appointments[0].date>=r.date)){var next=appointments[0];if(mu20SessionAbsent(c,next,sid))return {status:'Fehlend',date:next.date,mode:next.mode};if(!(r&&mu20MissingStatus(r.status)&&r.date===next.date))return {status:next.mode==='Ersatzleistung'?'Ersatzleistung geplant':'Nachschreiben geplant',date:next.date};}if(r&&r.status!=='Offen')return r;
+    var appointments=mu15Sessions(c,a).filter(function(s){return s.stageId===stage.id&&s.students.includes(sid)&&s.mode!=='Haupttermin';}).sort(function(x,y){return y.date.localeCompare(x.date)||Number(y.first||0)-Number(x.first||0);});
+    if(appointments.length&&(!r||appointments[0].date>=r.date)){var next=appointments[0];if(mu20SessionAbsent(c,next,sid))return {status:'Fehlend',date:next.date,mode:next.mode};if(!(r&&mu20MissingStatus(r.status)&&r.date===next.date&&(!r.sessionId||r.sessionId===next.id)))return {status:next.mode==='Ersatzleistung'?'Ersatzleistung geplant':'Nachschreiben geplant',date:next.date};}if(r&&r.status!=='Offen')return r;
     var main=mu20MainSession(c,a,stage,sid);
     if(main&&mu20SessionAbsent(c,main,sid))return {status:'Fehlend',date:main.date};
     return {status:'Offen'};
@@ -5073,7 +5085,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
   // v1.4.c2: keep the original appointment separate from incomplete/makeup results.
   function mu20MainSession(c,a,stage,sid){return mu15Sessions(c,a).filter(function(s){return s.stageId===stage.id&&s.mode==='Haupttermin'&&(s.students||[]).includes(sid);}).sort(function(x,y){return x.date.localeCompare(y.date);})[0]||null;}
   function mu20SessionAbsent(c,ap,sid){
-    if(!ap)return false;var l=state.lessons.find(function(l){return l.classId===c.id&&l.date===ap.date&&Number(l.period||0)===Number(ap.first||0)&&!mu3Canceled(c,l);});
+    if(!ap)return false;var evidence=ap.mode!=='Haupttermin'&&ap.participation&&ap.participation[sid];if(evidence&&['absent','present'].includes(evidence.status))return evidence.status==='absent';var l=state.lessons.find(function(l){return l.classId===c.id&&l.date===ap.date&&Number(l.period||0)===Number(ap.first||0)&&!mu3Canceled(c,l);});
     return !!(l&&!mu3Canceled(c,l)&&isStudentAbsent(l,sid));
   }
   function mu20MissingStatus(v){return ['Fehlend','Nicht erbracht'].includes(v);}
@@ -5083,10 +5095,10 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     if(mode!=='Nachschreibetermin')return true;
     var display=mu15Display(c,a,stage,sid),r=mu15Result(a,stage,sid),main=mu20MainSession(c,a,stage,sid);
     if(['Bewertet','Abgegeben','Nicht zu bewerten'].includes(display.status))return false;
-    if((r&&r.history||[]).some(function(h){return ['Bewertet','Abgegeben'].includes(h.status);}))return false;
+    if((r&&r.history||[]).some(function(h){return ['Bewertet','Abgegeben'].includes(h.status)&&!h.nonPerformance;}))return false;
     var follow=mu15Sessions(c,a).filter(function(s){return s.stageId===stage.id&&s.mode!=='Haupttermin'&&(s.students||[]).includes(sid)&&(!old||s.id!==old.id);});
     // A student already assigned to an unresolved other follow-up is not automatically scheduled twice.
-    if(follow.some(function(s){return s.date>=todayISO()||!mu20SessionAbsent(c,s,sid)&&!(r&&mu20MissingStatus(r.status)&&r.date>=s.date);}))return false;
+    if(follow.some(function(s){return s.date>todayISO()||!mu20SessionAbsent(c,s,sid)&&!(r&&mu20MissingStatus(r.status)&&(r.date>s.date||r.date===s.date&&(!r.sessionId||r.sessionId===s.id)));}))return false;
     return mu20MissingStatus(display.status)||mu20PendingStatus(display.status)||(display.status==='Offen'&&mu20SessionAbsent(c,main,sid));
   }
   function mu20ResultDefaults(c,a,stage,sid){
@@ -5094,7 +5106,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     if(mu20MissingStatus(display.status))return {session:'',date:'',mode:'',missing:true};
     if(mu20PendingStatus(display.status)){
       var mode=display.status==='Nachschreiben geplant'?'Nachschreibetermin':'Ersatzleistung';
-      selected=ss.find(function(x){return x.mode===mode&&x.date===display.date;});
+      selected=ss.filter(function(x){return x.mode===mode&&x.date===display.date;}).sort(function(x,y){return Number(y.first||0)-Number(x.first||0);})[0];
       return {session:selected?selected.id:'',date:selected?selected.date:r&&r.mode===mode?r.date||'':'',mode:mode,missing:false};
     }
     if(r&&(r.status!=='Offen'||!ap&&r.date))return {session:r.sessionId||'',date:r.date||'',mode:r.mode||'',missing:false};
@@ -5184,32 +5196,116 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
       var ss=kind.value==='Projekt'?draft.map(function(x){return {id:uid('phase'),title:x.n.value.trim(),share:Number(x.w.value),area:x.a.value};}):[{id:'main',title:'Leistung',share:100,area:area.value}];if(!ss.length||ss.some(function(s){return !s.title||!Number.isFinite(s.share)||s.share<0||s.share>100;})||Math.abs(ss.reduce(function(n,s){return n+s.share;},0)-100)>0.001){err.textContent='Projektphasen müssen benannt sein und zusammen 100 % ergeben.';return;}
       var a={id:uid('leistung'),title:title.value.trim(),kind:kind.value,area:area.value,weight:+weight.value,date:d,topic:topic.value.trim(),criteria:criteria.value.trim(),scale:clone((state.gradeScales[0]&&state.gradeScales[0].steps)||[]),roster:studentsForDate(c,d).map(function(s){return s.id;}),stages:ss,sessions:[],results:{}};a.sessions.push({id:uid('termin'),date:d,first:+picker.first.value,last:+picker.last.value,mode:'Haupttermin',stageId:ss[0].id,students:a.roster.slice()});mu15Persist(c,a);back.remove();done(a.id);}}));
   }
+  function mu22MissingAppointments(c,a,stage,sid){
+    return mu15Sessions(c,a).filter(function(s){return s.stageId===stage.id&&s.mode==='Nachschreibetermin'&&s.date<=todayISO()&&s.students.includes(sid)&&mu20SessionAbsent(c,s,sid);}).sort(function(x,y){return y.date.localeCompare(x.date)||Number(y.first||0)-Number(x.first||0);});
+  }
+  function mu22MarkDesk(el,c,l,sid){
+    if(ui.mode!=='unterricht'||!l||l.date>todayISO())return;
+    if(!mu22ReminderCache||mu22ReminderCache.lessonId!==l.id){
+      var map=new Map();mu15Records(c).forEach(function(a){if(a.date>l.date)return;(a.stages||[]).forEach(function(stage){(a.roster||[]).forEach(function(id){var r=mu15Display(c,a,stage,id);if((!r.date||r.date<=l.date)&&mu20Eligible(c,a,stage,id,todayISO(),'Nachschreibetermin',null)){if(!map.has(id))map.set(id,[]);map.get(id).push(a.title+(a.stages.length>1?' / '+stage.title:''));}});});});mu22ReminderCache={lessonId:l.id,map:map};
+    }
+    var titles=mu22ReminderCache.map.get(sid)||[];if(!titles.length)return;
+    var absent=isStudentAbsent(l,sid);el.classList.add(absent?'mu22-reminder':'mu22-ready');el.appendChild(h('span',{class:'mu22-marker',text:'N!',title:'Nachtermin erforderlich: '+titles.join(', ')+(absent?' · abwesend':' · anwesend – Termin vereinbaren')}));
+    el.setAttribute('title','Nachtermin erforderlich: '+titles.join(', '));
+  }
+  function mu22MissedRecord(s,sid){return s.participation&&s.participation[sid]||null;}
+  function mu22SetParticipation(c,a,s,sid,status,attest){
+    if(!s||s.mode==='Haupttermin'||s.date>todayISO()||!s.students.includes(sid))return false;
+    s.participation=s.participation||{};var old=s.participation[sid]||{};
+    s.participation[sid]={status:status,attest:status==='absent'?(attest||old.attest||'pending'):'',updatedAt:new Date().toISOString(),history:old.status?(old.history||[]).concat([Object.assign({},old,{history:undefined})]):[]};
+    return mu15Persist(c,a);
+  }
+  function mu22AppointmentElapsed(s){
+    if(!s||s.date>todayISO())return false;if(s.date<todayISO())return true;
+    var pt=periodTime(s.last||s.first);return !!(pt&&pt.end&&nowTime()>=pt.end);
+  }
+  function mu22CanNoAttest(c,a,stage,s,sid){
+    if(!s||s.mode!=='Nachschreibetermin'||!mu22AppointmentElapsed(s)||!s.students.includes(sid)||!mu20SessionAbsent(c,s,sid))return false;
+    var ev=mu22MissedRecord(s,sid),r=mu15Display(c,a,stage,sid);
+    return !(ev&&ev.attest==='verified')&&!['Bewertet','Abgegeben','Nicht zu bewerten'].includes(r.status);
+  }
+  function mu22ConfirmNoAttest(c,a,stage,s,sid){
+    if(!mu22CanNoAttest(c,a,stage,s,sid))return false;
+    if(!confirm('Fehlender ärztlicher Nachweis geprüft? Nach schulischer Regelung ausdrücklich Note 6 für den versäumten Nachschreibetermin eintragen?'))return false;
+    if(!mu22CanNoAttest(c,a,stage,s,sid))return false;
+    mu22SetParticipation(c,a,s,sid,'absent','notProvided');
+    return mu15StatusSave(c,a,stage,sid,{status:'Bewertet',date:s.date,mode:s.mode,area:stage.area||a.area,grade:'6',sessionId:s.id,note:'Nachschreibetermin versäumt; erforderlicher ärztlicher Nachweis nicht vorgelegt. Entscheidung durch Lehrkraft bestätigt.',nonPerformance:true,updatedAt:new Date().toISOString()});
+  }
+  function mu22CorrectNoAttest(c,a,stage,s,sid){
+    var r=mu15Result(a,stage,sid);if(!r||!r.nonPerformance||r.sessionId!==s.id||!mu20SessionAbsent(c,s,sid))return false;
+    if(!confirm('Ärztlicher Nachweis wurde nachgereicht und die Entscheidung Note 6 soll aufgehoben werden? Der bisherige Eintrag bleibt im Änderungsverlauf.'))return false;
+    mu22SetParticipation(c,a,s,sid,'absent','verified');
+    return mu15StatusSave(c,a,stage,sid,{status:'Fehlend',date:s.date,mode:s.mode,area:stage.area||a.area,grade:'',sessionId:s.id,note:'Ärztlicher Nachweis nachgereicht; erneuter Termin erforderlich.',nonPerformance:false,updatedAt:new Date().toISOString()});
+  }
+  function mu22AttestControls(c,a,stage,s,sid,done){
+    var ev=mu22MissedRecord(s,sid),stateText=ev&&ev.attest==='verified'?'Ärztlicher Nachweis liegt vor':ev&&ev.attest==='notProvided'?'Ärztlicher Nachweis fehlt · Entscheidung dokumentiert':'Ärztlicher Nachweis ausstehend';
+    var box=h('div',{class:'mu22-missed'},[h('b',{text:(getStudent(c,sid)||{}).name+' · '+mu3Date(s.date)+' · '+s.first+'. Std.'}),h('div',{class:'hint',text:stateText})]),row=h('div',{class:'row'});
+    var result=mu15Result(a,stage,sid),closed=['Bewertet','Abgegeben','Nicht zu bewerten'].includes(mu15Display(c,a,stage,sid).status);
+    if(result&&result.nonPerformance&&result.sessionId===s.id&&result.status==='Bewertet')row.appendChild(h('button',{class:'btn small',text:'Attest nachgereicht · Entscheidung korrigieren',onclick:function(){if(mu22CorrectNoAttest(c,a,stage,s,sid))done();}}));
+    else if(s.date<=todayISO()&&mu20SessionAbsent(c,s,sid)&&!(ev&&ev.attest==='verified'))row.appendChild(h('button',{class:'btn small',text:'Attest liegt vor',onclick:function(){if(mu22SetParticipation(c,a,s,sid,'absent','verified'))done();}}));
+    if(s.date<=todayISO()&&mu20SessionAbsent(c,s,sid)&&!closed){
+      if(ev&&ev.attest==='verified')row.appendChild(h('button',{class:'btn small',text:'Atteststatus korrigieren',onclick:function(){if(confirm('Nachweisstatus wieder auf ausstehend setzen?')&&mu22SetParticipation(c,a,s,sid,'absent','pending'))done();}}));
+      if(mu22CanNoAttest(c,a,stage,s,sid))row.appendChild(h('button',{class:'btn small danger',text:'Kein Attest · Note 6',onclick:function(){if(mu22ConfirmNoAttest(c,a,stage,s,sid))done();}}));
+      if(mu20Eligible(c,a,stage,sid,todayISO(),'Nachschreibetermin',null))row.appendChild(h('button',{class:'btn small primary',text:'+ Neuer Termin',onclick:function(){mu15SessionEditor(c,a,null,done,stage.id,[sid]);}}));
+      row.appendChild(h('button',{class:'btn small',text:'Teilnahme korrigieren',onclick:function(){if(confirm('Schüler:in war beim Nachtermin tatsächlich anwesend?')&&mu22SetParticipation(c,a,s,sid,'present',''))done();}}));
+    }
+    box.appendChild(row);return box;
+  }
+  function mu22CompletedMakeup(c,a,stage,sid){
+    var r=mu15Result(a,stage,sid);if(!r||!['Abgegeben','Bewertet'].includes(r.status)||r.nonPerformance)return null;
+    var ap=mu15Sessions(c,a).find(function(s){return s.id===r.sessionId&&s.stageId===stage.id&&s.mode==='Nachschreibetermin'&&s.students.includes(sid);});
+    return ap&&ap.date<=todayISO()&&r.date===ap.date&&!mu20SessionAbsent(c,ap,sid)?ap:null;
+  }
+  function mu22AvailableMakeup(c,a,stage,sid){
+    var done=mu22CompletedMakeup(c,a,stage,sid);if(done)return done;
+    if(mu15Display(c,a,stage,sid).status!=='Nachschreiben geplant')return null;
+    var sessions=mu15Sessions(c,a).filter(function(s){return s.stageId===stage.id&&s.mode==='Nachschreibetermin'&&s.students.includes(sid);}).sort(function(x,y){return y.date.localeCompare(x.date)||Number(y.first||0)-Number(x.first||0);}),s=sessions[0];
+    return s&&mu22AppointmentElapsed(s)&&!mu20SessionAbsent(c,s,sid)?s:null;
+  }
+  function mu22GradeCompleted(c,a,stage,sid,value){
+    var ap=mu22AvailableMakeup(c,a,stage,sid),r=mu15Result(a,stage,sid),done=mu22CompletedMakeup(c,a,stage,sid);
+    if(!ap||!studentIsInClassOnDate(c,sid,ap.date)||!/^[1-6]$/.test(String(value)))return false;
+    if(done&&r.status==='Bewertet'&&String(r.grade)===String(value))return true;
+    if(done&&r.status==='Bewertet'&&!confirm('Bestehende Note ausdrücklich ändern?'))return false;
+    if(!done&&!confirm('Bestätigen: Leistung wurde beim Nachschreibetermin am '+mu3Date(ap.date)+' tatsächlich erbracht?'))return false;
+    var l=state.lessons.find(function(l){return l.classId===c.id&&l.date===ap.date&&mu16Match(ap,l.date,l.period)&&!mu3Canceled(c,l);});
+    return mu15StatusSave(c,a,stage,sid,Object.assign({},done?r:{area:stage.area||a.area,lessonId:l&&l.id||''},{status:'Bewertet',grade:String(value),date:ap.date,mode:ap.mode,sessionId:ap.id,nonPerformance:false,updatedAt:new Date().toISOString()}));
+  }
   function mu21Pending(c,a,stage,done){
     var ids=mu15Roster(c,a).filter(function(st){return mu20Eligible(c,a,stage,st.id,todayISO(),'Nachschreibetermin',null);});
     if(!ids.length)return null;
-    return h('div',{class:'mu21-pending'},[h('b',{text:'Nachtermin erforderlich · '+ids.length}),h('div',{text:ids.map(function(st){return st.name;}).join(', ')}),h('div',{class:'row'},[h('button',{class:'btn small primary',text:'+ Nachschreibetermin',onclick:function(){mu15SessionEditor(c,a,null,done,stage.id,ids.map(function(st){return st.id;}));}})])]);
+    var box=h('div',{class:'mu21-pending'},[h('b',{text:'Nachtermin erforderlich · '+ids.length}),h('div',{text:ids.map(function(st){return st.name;}).join(', ')}),h('div',{class:'row'},[h('button',{class:'btn small primary',text:'+ Nachschreibetermin',onclick:function(){mu15SessionEditor(c,a,null,done,stage.id,ids.map(function(st){return st.id;}));}})])]);
+    ids.forEach(function(st){var missed=mu22MissingAppointments(c,a,stage,st.id)[0];if(missed)box.appendChild(mu22AttestControls(c,a,stage,missed,st.id,done));});return box;
   }
   function mu21AssessmentList(c,l,b){
     var x=mu16Resolve(b,c),list=h('div',{class:'mu21-list'});if(!x||b.linkInactive){list.appendChild(h('p',{class:'notice',text:'Termin inaktiv. Die Dokumentation bleibt im Leistungsnachweis erhalten.'}));return list;}
-    var s=x.s,participants=mu15Roster(c,x.a).filter(function(st){return s.students.includes(st.id);});
+    var s=x.s,assigned=mu15Roster(c,x.a).filter(function(st){return s.students.includes(st.id)&&(s.mode==='Haupttermin'||s.date<todayISO()||!['Bewertet','Abgegeben','Nicht zu bewerten'].includes(mu15Display(c,x.a,x.stage,st.id).status)||(mu15Result(x.a,x.stage,st.id)||{}).sessionId===s.id);}),missed=s.mode==='Nachschreibetermin'?assigned.filter(function(st){return s.date<=todayISO()&&mu20SessionAbsent(c,s,st.id);}):[],participants=assigned.filter(function(st){return !missed.includes(st);});
     list.appendChild(h('div',{class:'row',style:'flex-wrap:wrap'},[h('div',{class:'grow'},[h('h2',{text:mu16Title(x.a,x.stage,s)}),h('div',{class:'hint',text:mu3Date(s.date)+' · '+(s.first?s.first+(s.last!==s.first?'–'+s.last:'')+'. Std.':'ohne Stunde')+' · '+participants.length+' Schüler:innen'})]),h('button',{class:'btn small',text:'Leistungsnachweis / alle Ergebnisse',onclick:function(){mu16OpenManager(l,b);}})]));
     if(s.mode==='Haupttermin'){var pending=mu21Pending(c,x.a,x.stage,function(){renderKeepScroll();});if(pending)list.appendChild(pending);}
     if(l.date>todayISO())list.appendChild(h('p',{class:'notice',text:'Geplanter Termin. Noten können ab dem Leistungsdatum eingetragen werden.'}));
+    if(missed.length){var missingBox=h('div',{class:'mu22-missed'},[h('b',{text:'Versäumte Nachschreibetermine · '+missed.length})]);missed.forEach(function(st){missingBox.appendChild(mu22AttestControls(c,x.a,x.stage,s,st.id,function(){renderKeepScroll();}));});list.appendChild(missingBox);}
     participants.forEach(function(st){
       var r=mu15Display(c,x.a,x.stage,st.id),local=mu16GradeForBlock(b,st.id),row=h('div',{class:'mu21-row'}),status=r.status+(r.grade?' · Note '+r.grade:'');
       if(r.grade&&!local)status+=' · anderer Termin';if(r.date&&r.date!==s.date)status+=' · '+mu3Date(r.date);
       row.appendChild(h('div',{class:'grow'},[h('b',{text:st.name}),h('div',{class:'mu21-status',text:status})]));
       if(s.mode!=='Haupttermin'&&l.date<=todayISO()&&!mu3Canceled(c,l)){
-        var absent=isStudentAbsent(l,st.id);
-        row.appendChild(h('button',{class:'btn small'+(absent?' danger':''),text:absent?'Fehlt · korrigieren':'Anwesend · ändern',onclick:function(){if(absent)delete l.attendance[st.id];else{if(local&&!confirm('Anwesenheit ändern? Die bestehende Note bleibt dokumentiert.'))return;l.attendance[st.id]={status:'absent',markedAt:nowTime()};}save();renderKeepScroll();}}));
+        var absent=mu20SessionAbsent(c,s,st.id),evidence=mu22MissedRecord(s,st.id);
+        row.appendChild(h('button',{class:'btn small'+(absent?' danger':''),text:absent?'Fehlt · korrigieren':'Fehlt am Nachtermin',onclick:function(){if(local||r.status==='Abgegeben'){showToast('Leistung ist bereits dokumentiert. Bitte Ergebnis zuerst prüfen.');return;}if(mu22SetParticipation(c,x.a,s,st.id,absent?'present':'absent',absent?'':'pending'))renderKeepScroll();}}));
+        if(!absent&&!(evidence&&evidence.status==='present'))row.appendChild(h('button',{class:'btn small',text:'Teilnahme bestätigen',onclick:function(){if(mu22SetParticipation(c,x.a,s,st.id,'present',''))renderKeepScroll();}}));
       }
-      if(mu16CanGrade(c,l,b,st.id)){
+      var completed=s.mode==='Haupttermin'?mu22AvailableMakeup(c,x.a,x.stage,st.id):null;
+      if(completed){
+        row.appendChild(h('div',{class:'hint',text:'Nachschreiben · '+mu3Date(completed.date)+' · '+completed.first+'. Std.'}));
+        var grades=h('div',{class:'grade-tools'});
+        ['1','2','3','4','5','6'].forEach(function(n){grades.appendChild(h('button',{class:'grade-btn '+(String(r.grade||'')===n?'active':''),text:n,title:'Note '+n+' · Nachschreibetermin',onclick:function(){if(mu22GradeCompleted(c,x.a,x.stage,st.id,n))renderKeepScroll();}}));});
+        row.appendChild(grades);row.appendChild(h('button',{class:'btn small',text:'Details / Punkte',onclick:function(){mu15ResultEditor(c,x.a,x.stage,st.id,function(){renderKeepScroll();});}}));
+      }else if(mu16CanGrade(c,l,b,st.id)){
         var grades=h('div',{class:'grade-tools'});
         ['1','2','3','4','5','6'].forEach(function(n){grades.appendChild(h('button',{class:'grade-btn '+(local===n?'active':''),text:n,title:'Note '+n,onclick:function(){if(s.mode==='Ersatzleistung')mu16EditResult(c,l,b,st.id,n);else if(mu16CommitGrade(c,l,b,st.id,n))renderKeepScroll();}}));});
         row.appendChild(grades);
         if(!['Bewertet','Abgegeben'].includes(r.status)&&s.mode!=='Ersatzleistung')row.appendChild(h('button',{class:'btn small',text:'Abgegeben',title:'Leistung erbracht, Note noch offen',onclick:function(){if(!mu16CanGrade(c,l,b,st.id))return;mu15StatusSave(c,x.a,x.stage,st.id,{status:'Abgegeben',date:s.date,mode:s.mode,area:x.stage.area||x.a.area,grade:'',sessionId:s.id,lessonId:l.id,updatedAt:new Date().toISOString()});renderKeepScroll();}}));
         row.appendChild(h('button',{class:'btn small',text:'Details / Punkte',onclick:function(){mu16EditResult(c,l,b,st.id);}}));
-      }else if(s.mode==='Haupttermin'){row.appendChild(h('button',{class:'btn small',text:'Ergebnis / Nachtermin',onclick:function(){mu15ResultEditor(c,x.a,x.stage,st.id,function(){renderKeepScroll();});}}));}
+      }else if(s.mode==='Haupttermin'){var elapsed=mu15Sessions(c,x.a).some(function(t){return t.stageId===x.stage.id&&t.mode==='Nachschreibetermin'&&t.students.includes(st.id)&&t.date<=todayISO()&&!mu20SessionAbsent(c,t,st.id);});row.appendChild(h('button',{class:'btn small',text:elapsed?'Nachtermin bewerten':'Ergebnis / Nachtermin',onclick:function(){mu15ResultEditor(c,x.a,x.stage,st.id,function(){renderKeepScroll();});}}));}
       list.appendChild(row);
     });
     return list;
@@ -5218,7 +5314,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     var sessions=mu15Sessions(c,a),stages=a.stages||[];if(a.criteria)box.appendChild(h('p',{class:'notice',text:a.criteria}));box.appendChild(h('div',{class:'row'},[h('button',{class:'btn small',text:'PDF / Drucken',onclick:function(){printDoc(a.title,mu18AssessmentHtml(c,mu15Roster(c,a),todayISO(),a.id));}}),h('button',{class:'btn small',text:'Details bearbeiten',onclick:function(){mu15EditDetails(c,a,done);}}),h('button',{class:'btn small',text:'+ Termin',onclick:function(){mu15SessionEditor(c,a,null,done);}}),h('button',{class:'btn small',text:'Teilnehmende ergänzen',onclick:function(){mu15AddStudents(c,a,done);}})]));
     if(a.legacy&&!mu15Legacy(c,a))box.appendChild(h('p',{class:'notice',text:'Verknüpfter alter Unterrichtstest nicht mehr vorhanden. Neue Ergebnisse bleiben erhalten.'}));
     sessions.forEach(function(s){var st=byId(stages,s.stageId),blocked=s.first?mu6Blocked(s.date,s.first,c.id)||mu6Blocked(s.date,s.last,c.id):mu6Blocked(s.date,null,c.id);box.appendChild(h('div',{class:'row mu15-session'},[h('div',{class:'grow'},[h('b',{text:s.mode+' · '+mu3Date(s.date)+(s.first?' · '+s.first+(s.last!==s.first?'–'+s.last:'')+'. Std.':' · ohne Stunde')}),h('div',{class:'hint',text:(st?st.title:'')+' · '+s.students.length+' Schüler:innen'+(blocked?' · Kalenderkonflikt':'')})]),s.legacy?null:h('button',{class:'btn small',text:'✎',title:'Termin ändern',onclick:function(){mu15SessionEditor(c,a,s,done);}}),h('div',{class:'row'},Array.from({length:Math.max(1,Number(s.last)-Number(s.first)+1)},function(_,i){var p=Number(s.first)+i;return h('button',{class:'btn small',text:p?p+'. Std. öffnen':'Freie Stunde öffnen',onclick:function(){mu16OpenSession(c,a,s,p);}});}))]));});
-    stages.forEach(function(s){box.appendChild(h('div',{class:'row'},[h('h3',{text:s.title+' · '+s.area+(stages.length>1?' · '+s.share+' %':'')}),a.kind==='Projekt'?h('button',{class:'btn small',text:'Gruppenbewertung',onclick:function(){mu15Group(c,a,s,done);}}):null]));var pending=mu21Pending(c,a,s,done);if(pending)box.appendChild(pending);var table=muTable(['Schüler:in','Status','Note','Haupttermin','Leistungsdatum / Nachtermin','']);mu15Roster(c,a).forEach(function(st){var r=mu15Display(c,a,s,st.id);muRow(table,[st.name,r.status,String(r.grade||'—'),mu20MainLabel(c,a,s,st.id),mu20ResultLabel(c,a,s,st.id),h('button',{class:'btn small',text:'Bearbeiten',onclick:function(){mu15ResultEditor(c,a,s,st.id,done);}})]);});box.appendChild(h('div',{class:'table-wrap'},[table]));});
+    stages.forEach(function(s){box.appendChild(h('div',{class:'row'},[h('h3',{text:s.title+' · '+s.area+(stages.length>1?' · '+s.share+' %':'')}),a.kind==='Projekt'?h('button',{class:'btn small',text:'Gruppenbewertung',onclick:function(){mu15Group(c,a,s,done);}}):null]));var pending=mu21Pending(c,a,s,done);if(pending)box.appendChild(pending);var history=mu15Roster(c,a).flatMap(function(st){return mu22MissingAppointments(c,a,s,st.id).map(function(ap){return {st:st,ap:ap};});});if(history.length){var hd=h('details',{},[h('summary',{text:'Versäumte Nachtermine / Atteste ('+history.length+')'})]);history.forEach(function(x){hd.appendChild(mu22AttestControls(c,a,s,x.ap,x.st.id,done));});box.appendChild(hd);}var table=muTable(['Schüler:in','Status','Note','Haupttermin','Leistungsdatum / Nachtermin','']);mu15Roster(c,a).forEach(function(st){var r=mu15Display(c,a,s,st.id);muRow(table,[st.name,r.status,String(r.grade||'—'),mu20MainLabel(c,a,s,st.id),mu20ResultLabel(c,a,s,st.id),h('button',{class:'btn small',text:'Bearbeiten',onclick:function(){mu15ResultEditor(c,a,s,st.id,done);}})]);});box.appendChild(h('div',{class:'table-wrap'},[table]));});
   }
   function mu15EditDetails(c,a,done){
     var body=h('div'),title=mu15Input('text',a.title),criteria=h('textarea',{placeholder:'Aufgaben / Bewertungskriterien'}),weight=mu15Input('number',a.weight,{min:0,max:20,step:0.1,disabled:!!a.legacy||Object.values(a.results||{}).some(function(r){return Object.keys(r).length>0;})}),err=h('p',{class:'hint',role:'alert',style:'color:#b91c1c'}),back=mu15Modal('Details bearbeiten',body);criteria.value=a.criteria||'';[muField('Bezeichnung',title),muField('Gewichtung (geschützt nach Bewertung)',weight),muField('Aufgaben / Bewertungskriterien',criteria),err].forEach(function(x){body.appendChild(x);});body.appendChild(h('button',{class:'btn primary',text:'Speichern',onclick:function(){if(!title.value.trim()||weight.value===''||!Number.isFinite(+weight.value)||+weight.value<0||+weight.value>20){err.textContent='Bezeichnung und Gewicht prüfen.';return;}a.title=title.value.trim();a.criteria=criteria.value.trim();a.weight=+weight.value;mu15Persist(c,a);back.remove();done();}}));if(!a.legacy&&!Object.values(a.results||{}).some(function(r){return Object.keys(r).length>0;}))body.appendChild(h('button',{class:'btn danger',text:'Leistungsnachweis löschen',onclick:function(){if(confirm('Leistungsnachweis und seine geplanten Termine löschen?')){c.assessments=mu15Store(c).filter(function(x){return x.id!==a.id;});mu16SyncExisting(c);save();back.remove();done();}}}));}
@@ -5241,6 +5337,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     if(used){stage.disabled=mode.disabled=true;picker.disable();}
     [muField('Projektphase / Leistung',stage),muField('Terminart',mode),picker.box,rosterHint,h('button',{class:'btn small',text:'Alle angezeigten auswählen',disabled:used,onclick:function(){checks.forEach(function(q){q.x.checked=true;});}}),roster,err].forEach(function(x){body.appendChild(x);});drawRoster(false);
     body.appendChild(h('button',{class:'btn primary',text:'Termin speichern',disabled:used,onclick:function(){var ids=checks.filter(function(x){return x.x.checked;}).map(function(x){return x.id;}),b=mu3SchoolBounds(c),d=picker.date(),f=+picker.first.value,l=+picker.last.value;if(!picker.valid()||d<a.date||(b.end&&d>b.end)||!ids.length||ids.some(function(id){return !mu20Eligible(c,a,byId(a.stages,stage.value),id,d,mode.value,old);})){err.textContent='Datum, Stunden und berechtigte Teilnehmende prüfen.';return;}
+      if(mode.value==='Nachschreibetermin'&&ids.some(function(id){return mu22MissingAppointments(c,a,byId(a.stages,stage.value),id).some(function(ap){return (!old||ap.id!==old.id)&&(d<ap.date||d===ap.date&&f<=+ap.last);});})){err.textContent='Neuer Nachtermin muss nach dem versäumten Termin liegen.';return;}
       var blocked=Array.from({length:l-f+1},function(_,i){return f+i;}).some(function(p){return mu6Blocked(d,p,c.id);});if(blocked){err.textContent='Der Schulkalender blockiert diesen Termin. Bitte einen anderen Termin wählen.';return;}
       if(f&&Array.from({length:l-f+1},function(_,i){return periodTime(f+i);}).filter(Boolean).some(function(pt){return mu14Conflict(c,d,pt).length;})&&!confirm('Andere Klasse hat zu diesem Zeitpunkt Unterricht. Termin trotzdem vormerken?'))return;
       var s={id:old?old.id:uid('termin'),stageId:stage.value,date:d,first:f,last:l,mode:mode.value,students:ids};a.sessions=(a.sessions||[]).filter(function(x){return x.id!==s.id;}).concat([s]);mu15Persist(c,a);back.remove();done();}}));
@@ -5248,12 +5345,12 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
   }
   function mu15ResultEditor(c,a,s,sid,done,context){
     var old=mu15Result(a,s,sid),display=mu15Display(c,a,s,sid),defaults=mu20ResultDefaults(c,a,s,sid),body=h('div'),status=muSelect(MU15_STATUS,display.status),mode=muSelect([''].concat(MU15_MODES),defaults.mode),grade=muSelect(['','1','2','3','4','5','6'],display.grade||''),date=mu15Input('date',defaults.date),area=muSelect(['MN','SN'],old&&old.area||s.area),note=h('textarea',{placeholder:'Ersatzform, KC / Fachkonferenz, Bemerkung'}),earned=mu15Input('number',old&&old.earned!=null?old.earned:'',{min:0,step:'any'}),max=mu15Input('number',old&&old.max!=null?old.max:'',{min:0,step:'any'}),err=h('p',{class:'hint',role:'alert',style:'color:#b91c1c'}),appointments=mu15Sessions(c,a).filter(function(x){return x.stageId===s.id&&x.students.includes(sid);}),session=muSelect([''].concat(appointments.map(function(x){return x.id;})),defaults.session),back=mu15Modal('Ergebnis · '+(getStudent(c,sid)||{}).name,body);
-    note.value=old&&old.note||'';if(defaults.missing){var principal=mu20MainSession(c,a,s,sid);body.appendChild(h('p',{class:'notice',text:(principal?'Haupttermin: '+mu3Date(principal.date)+' · ':'')+'Leistung fehlt. Bitte erst bei Nachschreiben / Ersatzleistung den tatsächlichen Termin wählen.'}));}Array.from(session.options).forEach(function(o){var x=byId(appointments,o.value);o.textContent=x?mu3Date(x.date)+' · '+x.mode:'— / Individuelles Datum';});session.onchange=function(){var x=byId(appointments,session.value);if(x){date.value=x.date;mode.value=x.mode;}};date.onchange=function(){var x=byId(appointments,session.value);if(x&&x.date!==date.value)session.value='';};status.onchange=function(){var x=byId(appointments,session.value);if(!context&&mu20MissingStatus(status.value)&&x&&x.mode==='Haupttermin'){session.value='';date.value='';mode.value='';}};if(context){if(!old||old.sessionId!==context.session.id){note.value='';earned.value='';max.value='';grade.value='';area.value=s.area||a.area;}session.value=context.session.id;date.value=context.session.date;mode.value=context.session.mode;session.disabled=true;date.disabled=true;mode.disabled=true;status.value='Bewertet';if(context.grade)grade.value=context.grade;}if(display.legacy)body.appendChild(h('p',{class:'notice',text:'Vorhandene Note bleibt aus dem Unterrichtstest erhalten. Nur eine ausdrücklich gespeicherte Ersatz-/Korrekturleistung ersetzt sie in der Statistik.'}));
+    note.value=old&&old.note||'';if(defaults.missing){var principal=mu20MainSession(c,a,s,sid);body.appendChild(h('p',{class:'notice',text:(principal?'Haupttermin: '+mu3Date(principal.date)+' · ':'')+'Leistung fehlt. Bitte erst bei Nachschreiben / Ersatzleistung den tatsächlichen Termin wählen.'}));}Array.from(session.options).forEach(function(o){var x=byId(appointments,o.value);o.textContent=x?mu3Date(x.date)+' · '+(x.first?x.first+(x.last!==x.first?'–'+x.last:'')+'. Std. · ':'')+x.mode:'— / Individuelles Datum';});session.onchange=function(){var x=byId(appointments,session.value);if(x){date.value=x.date;mode.value=x.mode;}};date.onchange=function(){var x=byId(appointments,session.value);if(x&&x.date!==date.value)session.value='';};status.onchange=function(){var x=byId(appointments,session.value);if(!context&&mu20MissingStatus(status.value)&&x&&x.mode==='Haupttermin'){session.value='';date.value='';mode.value='';}};if(context){if(!old||old.sessionId!==context.session.id){note.value='';earned.value='';max.value='';grade.value='';area.value=s.area||a.area;}session.value=context.session.id;date.value=context.session.date;mode.value=context.session.mode;session.disabled=true;date.disabled=true;mode.disabled=true;status.value='Bewertet';if(context.grade)grade.value=context.grade;}if(display.legacy)body.appendChild(h('p',{class:'notice',text:'Vorhandene Note bleibt aus dem Unterrichtstest erhalten. Nur eine ausdrücklich gespeicherte Ersatz-/Korrekturleistung ersetzt sie in der Statistik.'}));
     [muField('Status',status),muField('Termin',session),muField('Leistungsdatum',date),muField('Form',mode),muField('Bewertungsbereich',area),muField('Note',grade),h('div',{class:'row'},[muField('Punkte (optional)',earned),muField('Max. Punkte',max),h('button',{class:'btn small',text:'Note aus Punkten',onclick:function(){if(earned.value!==''&&max.value!==''&&+max.value>0&&+earned.value>=0&&+earned.value<=+max.value)grade.value=String(gradeFromPercent(+earned.value/+max.value*100,a.scale&&a.scale.length?a.scale:(mu15Legacy(c,a)?scaleForTest(mu15Legacy(c,a).b):undefined)));else err.textContent='Punkte prüfen.';}})]),muField('Art / Begründung / Bemerkung',note),err].forEach(function(x){body.appendChild(x);});
     if(old&&(old.history||[]).length){var hist=h('details',{},[h('summary',{text:'Änderungsverlauf ('+old.history.length+')'})]);old.history.forEach(function(r){hist.appendChild(h('p',{class:'hint',text:mu3Date(r.date)+' · '+r.status+(r.grade?' · Note '+r.grade:'')+' · '+(r.mode||'')+(r.note?' · '+r.note:'')}));});body.appendChild(hist);}
     body.appendChild(h('button',{class:'btn primary',text:'Ergebnis speichern',onclick:function(){if(context&&!mu16CanGrade(c,context.lesson,context.block,sid)){err.textContent='Termin oder Teilnahme wurde geändert.';return;}var graded=status.value==='Bewertet',missing=mu20MissingStatus(status.value),principal=mu20MainSession(c,a,s,sid),recordDate=date.value||(missing&&(display.date||principal&&principal.date)||''),recordMode=mode.value||(missing?(display.mode||old&&old.mode||'Haupttermin'):''),b=mu3SchoolBounds(c),hasPoints=earned.value!==''||max.value!=='';if(!mu14ValidDate(recordDate)||(b.start&&recordDate<b.start)||(b.end&&recordDate>b.end)||(!missing&&!recordMode)||((graded||status.value==='Abgegeben')&&(recordDate>todayISO()||recordDate<a.date||!studentIsInClassOnDate(c,sid,recordDate)))||(missing&&recordDate>todayISO())||(graded&&!/^[1-6]$/.test(grade.value))||(hasPoints&&(earned.value===''||max.value===''||!Number.isFinite(+earned.value)||!Number.isFinite(+max.value)||+max.value<=0||+earned.value<0||+earned.value>+max.value))){err.textContent='Datum, Note und Punkte prüfen. Eine Note darf erst nach der Leistung erfasst werden.';return;}
       if((recordMode==='Ersatzleistung'||status.value==='Ersatzleistung geplant')&&!note.value.trim()){err.textContent='Bitte Ersatzform / Begründung dokumentieren.';return;}if(display.status==='Bewertet'&&!confirm('Vorhandenes Ergebnis ausdrücklich ändern? Die bisherige Dokumentation bleibt erhalten.'))return;if(display.legacy&&!graded){err.textContent='Alte Unterrichtsnote bleibt bestehen. Für eine Ersatzleistung bitte eine neue Note speichern.';return;}
-      var ap=byId(appointments,session.value);if((graded||status.value==='Abgegeben')&&((ap&&mu20SessionAbsent(c,ap,sid))||!ap&&recordMode==='Haupttermin'&&principal&&principal.date===recordDate&&mu20SessionAbsent(c,principal,sid))){err.textContent='Schüler:in war an diesem Termin abwesend. Bitte Nachtermin wählen oder Anwesenheit korrigieren.';return;}if(ap&&(ap.date!==recordDate||ap.mode!==recordMode)){err.textContent='Termin und Leistungsform müssen übereinstimmen.';return;}mu15StatusSave(c,a,s,sid,{status:status.value,date:recordDate,mode:recordMode,area:area.value,grade:graded?grade.value:'',sessionId:session.value,lessonId:context?(old&&old.sessionId===session.value&&old.lessonId||context.lesson.id):(old&&old.sessionId===session.value&&old.date===date.value?old.lessonId||'':''),note:note.value.trim(),earned:hasPoints?+earned.value:null,max:hasPoints?+max.value:null,updatedAt:new Date().toISOString()});back.remove();done();}}));
+      var ap=byId(appointments,session.value);if((graded||status.value==='Abgegeben')&&!(graded&&grade.value==='6'&&old&&old.nonPerformance&&old.sessionId===session.value&&old.date===recordDate)&&((ap&&mu20SessionAbsent(c,ap,sid))||!ap&&recordMode==='Haupttermin'&&principal&&principal.date===recordDate&&mu20SessionAbsent(c,principal,sid))){err.textContent='Schüler:in war an diesem Termin abwesend. Bitte Nachtermin wählen oder Anwesenheit korrigieren.';return;}if(ap&&(ap.date!==recordDate||ap.mode!==recordMode)){err.textContent='Termin und Leistungsform müssen übereinstimmen.';return;}if(!context&&graded&&ap&&ap.mode==='Nachschreibetermin'&&!(old&&['Abgegeben','Bewertet'].includes(old.status)&&old.sessionId===ap.id)&&!confirm('Bestätigen: Leistung wurde bei diesem Nachschreibetermin tatsächlich erbracht?'))return;mu15StatusSave(c,a,s,sid,{status:status.value,date:recordDate,mode:recordMode,area:area.value,grade:graded?grade.value:'',sessionId:session.value,lessonId:context?(old&&old.sessionId===session.value&&old.lessonId||context.lesson.id):(old&&old.sessionId===session.value&&old.date===date.value?old.lessonId||'':''),note:note.value.trim(),nonPerformance:!!(old&&old.nonPerformance&&old.sessionId===session.value&&graded&&grade.value==='6'),earned:hasPoints?+earned.value:null,max:hasPoints?+max.value:null,updatedAt:new Date().toISOString()});back.remove();done();}}));
   }
 
   // v1.4.b1: a linked phase is a view of one assessment/phase/appointment.
@@ -5270,7 +5367,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     return a&&stage&&s&&s.stageId===stage.id?{c:c,a:a,stage:stage,s:s}:null;
   }
   function mu16Title(a,stage,s){return (s.mode==='Haupttermin'?mu15Label(a):s.mode)+' · '+a.title+(a.stages.length>1?' / '+stage.title:'');}
-  function mu16SessionUsed(a,sid){return Object.values(a.results||{}).some(function(rows){return Object.values(rows||{}).some(function(r){return [r].concat(r.history||[]).some(function(x){return x.sessionId===sid&&['Bewertet','Abgegeben'].includes(x.status);});});});}
+  function mu16SessionUsed(a,sid){var ap=(a.sessions||[]).find(function(s){return s.id===sid;});if(ap&&Object.keys(ap.participation||{}).length)return true;return Object.values(a.results||{}).some(function(rows){return Object.values(rows||{}).some(function(r){return [r].concat(r.history||[]).some(function(x){return x.sessionId===sid&&['Bewertet','Abgegeben'].includes(x.status);});});});}
   function mu16Protected(c,l,b){
     var a=byId(c.assessments||[],b.assessmentId);return !!(a&&mu16SessionUsed(a,b.sessionId))||
       (l.observations||[]).some(function(o){return o.blockId===b.id;})||
@@ -5298,7 +5395,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
   }
   function mu16SyncExisting(c){var changed=false;getLessonsForClass(c).forEach(function(l){if(mu16SyncLesson(c,l))changed=true;});return changed;}
   function mu16CanGrade(c,l,b,sid){
-    var x=mu16Resolve(b,c);return !!(x&&l&&!b.linkInactive&&mu16Match(x.s,l.date,l.period)&&x.s.students.includes(sid)&&l.date<=todayISO()&&studentIsInClassOnDate(c,sid,l.date)&&!isStudentAbsent(l,sid)&&!mu3Canceled(c,l));
+    var x=mu16Resolve(b,c);return !!(x&&l&&!b.linkInactive&&mu16Match(x.s,l.date,l.period)&&x.s.students.includes(sid)&&l.date<=todayISO()&&studentIsInClassOnDate(c,sid,l.date)&&(x.s.mode==='Haupttermin'?!isStudentAbsent(l,sid):!mu20SessionAbsent(c,x.s,sid)&&(!isStudentAbsent(l,sid)||x.s.participation&&x.s.participation[sid]&&x.s.participation[sid].status==='present'))&&!mu3Canceled(c,l));
   }
   function mu16GradeForBlock(b,sid){var x=mu16Resolve(b),r=x&&mu15Result(x.a,x.stage,sid);return x&&x.s.students.includes(sid)&&mu15ValidResult(r)&&r.sessionId===x.s.id?String(r.grade):'';}
   function mu16CommitGrade(c,l,b,sid,value){
@@ -5447,7 +5544,7 @@ body.classroom-active .room-scroll.mu21-assessment{touch-action:pan-y!important;
     body.appendChild(h('div',{class:'row'},[h('button',{class:'btn primary',text:'Auswahl verbindlich speichern',onclick:function(){var chosen=draft.filter(function(r){return r.selected;});if(!chosen.length||chosen.some(function(r){return !Object.values(r.grades).some(Boolean); })){err.textContent='Personen und mindestens eine Bewertung auswählen.';return;}var p=period(),old=mu18LatestClosure(c,p.id);if(!confirm('Abschluss für '+chosen.length+' Person(en) bestätigen? Vorherige Fassungen bleiben erhalten.'))return;var rows=(old?old.rows:[]).filter(function(r){return !chosen.some(function(x){return x.studentId===r.studentId;});}).concat(chosen.map(function(r){return {studentId:r.studentId,name:r.name,grades:r.grades,evidence:r.evidence,remark:r.remark,profile:clone(muProfile(c)),cutoff:cut.value};}));if(!mu18StoreClosure(c,p,cut.value,rows)){err.textContent='Speichern nicht möglich; Datum prüfen.';return;}save();draw();renderKeepScroll();showToast('Abschluss gespeichert.');}}),h('button',{class:'btn',text:'PDF / Drucken',onclick:function(){var r=mu18LatestClosure(c,period().id);if(!r){showToast('Noch kein bestätigter Abschluss.');return;}printDoc('Zeitraumabschluss '+c.name,mu18ClosureHtml(c,r,c.students));}})]));select.onchange();
   }
   function mu18ClosureHtml(c,r,students){var ids=new Set(students.map(function(s){return s.id;}));return '<h1>'+esc(r.name+' · '+c.subject+' '+c.name)+'</h1><p class="muted">'+esc(mu3Date(r.from)+' – '+mu3Date(r.to)+' · Stichtag '+mu3Date(r.cutoff))+'</p>'+mu3TableHtml(['Name','MN','SN','ZN','AV','SV','Stichtag','Bemerkung'],(r.rows||[]).filter(function(x){return ids.has(x.studentId);}).map(function(x){return [x.name||x.studentId].concat(['MN','SN','ZN','AV','SV'].map(function(a){return x.grades[a]||'—';}),[mu3Date(x.cutoff||r.cutoff),x.remark||'']);}));}
-  function mu18AssessmentHtml(c,students,date,recordId){var html='<h1>Leistungsnachweise · '+esc(c.subject+' '+c.name)+'</h1><p class="muted">Stichtag '+esc(mu3Date(date))+'</p>',ids=new Set(students.map(function(s){return s.id;})),records=mu15Records(c).filter(function(a){return a.date<=date&&(!recordId||a.id===recordId);});if(!records.length)return html+'<p>Keine Leistungsnachweise im Zeitraum.</p>';records.forEach(function(a){html+='<h2>'+esc(a.kind+' · '+a.title)+'</h2><p>'+esc(mu3Date(a.date)+' · '+a.area+' · Gewicht '+a.weight)+'</p>';if(a.criteria)html+='<p>'+esc(a.criteria)+'</p>';(a.stages||[]).forEach(function(s){html+='<h3>'+esc(s.title+' · '+s.area+' · '+s.share+' %')+'</h3>';var rows=mu15Roster(c,a).filter(function(st){return ids.has(st.id);}).map(function(st){var r=mu15EffectiveResult(a,s,st.id,date),old=mu15Legacy(c,a);if(!r&&s.id==='main'&&old&&old.l.date<=date){var g=mu15LegacyGrade(c,a,st.id);if(g)r={status:'Bewertet',grade:g,date:old.l.date,mode:'Haupttermin'};}if(!r){var aps=mu15Sessions(c,a).filter(function(ap){return ap.stageId===s.id&&ap.date<=date&&(ap.students||[]).includes(st.id);}).sort(function(x,y){return y.date.localeCompare(x.date);}),ap=aps[0],lesson=ap&&state.lessons.find(function(l){return l.classId===c.id&&l.date===ap.date&&mu16Match(ap,l.date,l.period);});if(ap)r={status:lesson&&isStudentAbsent(lesson,st.id)?'Fehlend':'Offen',date:ap.date,mode:ap.mode};}return [st.name,r?r.status:'Offen',r&&r.grade||'—',r&&r.earned!=null?r.earned+' / '+r.max:'—',mu20MainLabel(c,a,s,st.id),r&&r.date&&!mu20MissingStatus(r.status)&&r.status!=='Offen'?mu3Date(r.date):'—',r&&r.mode&&!mu20MissingStatus(r.status)&&r.status!=='Offen'?r.mode:'—',r&&r.note||''];});html+=mu3TableHtml(['Name','Status','Note','Punkte','Haupttermin','Leistungsdatum / Nachtermin','Form','Bemerkung'],rows);});});return html;}
+  function mu18AssessmentHtml(c,students,date,recordId){var html='<h1>Leistungsnachweise · '+esc(c.subject+' '+c.name)+'</h1><p class="muted">Stichtag '+esc(mu3Date(date))+'</p>',ids=new Set(students.map(function(s){return s.id;})),records=mu15Records(c).filter(function(a){return a.date<=date&&(!recordId||a.id===recordId);});if(!records.length)return html+'<p>Keine Leistungsnachweise im Zeitraum.</p>';records.forEach(function(a){html+='<h2>'+esc(a.kind+' · '+a.title)+'</h2><p>'+esc(mu3Date(a.date)+' · '+a.area+' · Gewicht '+a.weight)+'</p>';if(a.criteria)html+='<p>'+esc(a.criteria)+'</p>';(a.stages||[]).forEach(function(s){html+='<h3>'+esc(s.title+' · '+s.area+' · '+s.share+' %')+'</h3>';var rows=mu15Roster(c,a).filter(function(st){return ids.has(st.id);}).map(function(st){var r=mu15EffectiveResult(a,s,st.id,date),old=mu15Legacy(c,a);if(!r&&s.id==='main'&&old&&old.l.date<=date){var g=mu15LegacyGrade(c,a,st.id);if(g)r={status:'Bewertet',grade:g,date:old.l.date,mode:'Haupttermin'};}if(!r){var aps=mu15Sessions(c,a).filter(function(ap){return ap.stageId===s.id&&ap.date<=date&&(ap.students||[]).includes(st.id);}).sort(function(x,y){return y.date.localeCompare(x.date);}),ap=aps[0],lesson=ap&&state.lessons.find(function(l){return l.classId===c.id&&l.date===ap.date&&mu16Match(ap,l.date,l.period);});if(ap)r={status:mu20SessionAbsent(c,ap,st.id)?'Fehlend':'Offen',date:ap.date,mode:ap.mode};}return [st.name,r?r.status:'Offen',r&&r.grade||'—',r&&r.earned!=null?r.earned+' / '+r.max:'—',mu20MainLabel(c,a,s,st.id),r&&r.date&&!mu20MissingStatus(r.status)&&r.status!=='Offen'?mu3Date(r.date):'—',r&&r.mode&&!mu20MissingStatus(r.status)&&r.status!=='Offen'?r.mode:'—',r&&r.note||''];});html+=mu3TableHtml(['Name','Status','Note','Punkte','Haupttermin','Leistungsdatum / Nachtermin','Form','Bemerkung'],rows);});});return html;}
 
   state=muInit(load()); save();
   mu3Start();
